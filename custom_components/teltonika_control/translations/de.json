@@ -80,6 +80,14 @@
   },
   "entity": {
     "sensor": {
+      "lte_band": { "name": "LTE-Band" },
+      "lte_rsrp": { "name": "LTE RSRP" },
+      "lte_rsrq": { "name": "LTE RSRQ" },
+      "lte_sinr": { "name": "LTE SINR" },
+      "nr_band": { "name": "5G-Band" },
+      "nr_rsrp": { "name": "5G RSRP" },
+      "nr_rsrq": { "name": "5G RSRQ" },
+      "nr_sinr": { "name": "5G SINR" },
       "starlink_downlink": { "name": "Download" },
       "starlink_uplink": { "name": "Upload" },
       "starlink_ping_latency": { "name": "Ping-Latenz" },

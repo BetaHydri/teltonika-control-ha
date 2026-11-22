@@ -383,6 +383,13 @@ SIM state, active SIM, data received and sent (disabled by default), a connected
 **Restart mobile connection** button and, on dual SIM modems, a **SIM slot**
 select. RSSI and signal quality are disabled by default.
 
+**LTE and 5G apart:** in 5G NSA the modem uses both at the same time, and the
+values above belong to the LTE anchor. The sensors **LTE band**, **LTE RSRP**,
+**LTE RSRQ**, **LTE SINR**, **5G band**, **5G RSRP**, **5G RSRQ** and **5G
+SINR** show each technology on its own, from the carriers the modem
+aggregates (the band sensors list them in the attribute `bands`). They appear
+once the modem reports that technology.
+
 **Data received** and **Data sent** (disabled by default) are the router's
 lifetime totals of the modem (they come from `rxbytes` and `txbytes` of the
 modem status), not a monthly volume. For the volume of a day or a month use

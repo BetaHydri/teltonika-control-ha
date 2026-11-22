@@ -40,11 +40,13 @@ from .entity import (
     async_add_discovered,
 )
 from .models import (
+    SIGNAL_TECHNOLOGIES,
     DataLimit,
     DataUsage,
     FailoverInterface,
     TeltonikaData,
     VpnTunnel,
+    derive_mobile_signal,
     guard_counter,
     modem_registration,
     modem_temperature,
@@ -68,6 +70,9 @@ class ModemSensorDescription(SensorEntityDescription):
     """Describes a sensor of a modem."""
 
     value_fn: Callable[[dict[str, Any]], StateType]
+    attrs_fn: Callable[[dict[str, Any]], dict[str, Any]] | None = None
+    # Created only for a modem whose status has this radio technology.
+    technology: str | None = None
 
 
 def _text(value: Any) -> str | None:
@@ -388,6 +393,65 @@ ROUTER_SENSORS: tuple[RouterSensorDescription, ...] = (
     ),
 )
 
+def _signal(technology: str, field_name: str) -> Callable[[dict[str, Any]], StateType]:
+    def value(modem: dict[str, Any]) -> StateType:
+        signal = derive_mobile_signal(modem).get(technology)
+        return getattr(signal, field_name) if signal else None
+
+    return value
+
+
+def _signal_attrs(technology: str) -> Callable[[dict[str, Any]], dict[str, Any]]:
+    def attrs(modem: dict[str, Any]) -> dict[str, Any]:
+        signal = derive_mobile_signal(modem).get(technology)
+        if signal is None:
+            return {}
+        return {"carriers": signal.carriers, "bands": list(signal.bands)}
+
+    return attrs
+
+
+SIGNAL_SENSORS: tuple[ModemSensorDescription, ...] = tuple(
+    description
+    for technology in SIGNAL_TECHNOLOGIES
+    for description in (
+        ModemSensorDescription(
+            key=f"{technology}_band",
+            translation_key=f"{technology}_band",
+            technology=technology,
+            value_fn=_signal(technology, "band"),
+            attrs_fn=_signal_attrs(technology),
+        ),
+        ModemSensorDescription(
+            key=f"{technology}_rsrp",
+            translation_key=f"{technology}_rsrp",
+            technology=technology,
+            device_class=SensorDeviceClass.SIGNAL_STRENGTH,
+            native_unit_of_measurement=SIGNAL_STRENGTH_DECIBELS_MILLIWATT,
+            state_class=SensorStateClass.MEASUREMENT,
+            value_fn=_signal(technology, "rsrp"),
+        ),
+        ModemSensorDescription(
+            key=f"{technology}_rsrq",
+            translation_key=f"{technology}_rsrq",
+            technology=technology,
+            device_class=SensorDeviceClass.SIGNAL_STRENGTH,
+            native_unit_of_measurement=SIGNAL_STRENGTH_DECIBELS,
+            state_class=SensorStateClass.MEASUREMENT,
+            value_fn=_signal(technology, "rsrq"),
+        ),
+        ModemSensorDescription(
+            key=f"{technology}_sinr",
+            translation_key=f"{technology}_sinr",
+            technology=technology,
+            device_class=SensorDeviceClass.SIGNAL_STRENGTH,
+            native_unit_of_measurement=SIGNAL_STRENGTH_DECIBELS,
+            state_class=SensorStateClass.MEASUREMENT,
+            value_fn=_signal(technology, "sinr"),
+        ),
+    )
+)
+
 MODEM_SENSORS: tuple[ModemSensorDescription, ...] = (
     ModemSensorDescription(
         key="operator",
@@ -695,6 +759,20 @@ async def async_setup_entry(
             )
             for modem_id in c.modem_ids()
             for description in MODEM_SENSORS
+        ),
+    )
+    # LTE and 5G signal: created once the modem reports that technology.
+    async_add_discovered(
+        entry,
+        async_add_entities,
+        lambda c: (
+            (
+                f"{modem_id}_{description.key}",
+                lambda m=modem_id, desc=description: TeltonikaModemSensor(c, m, desc),
+            )
+            for modem_id in c.modem_ids()
+            for description in SIGNAL_SENSORS
+            if description.technology in derive_mobile_signal(c.data.modem(modem_id) or {})
         ),
     )
 
@@ -1161,3 +1239,11 @@ class TeltonikaModemSensor(TeltonikaModemEntity, SensorEntity):
     def native_value(self) -> StateType:
         """Return the sensor value."""
         return self._value
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any] | None:
+        """Return extra attributes, such as the bands of a technology."""
+        if self.entity_description.attrs_fn is None:
+            return None
+        modem = self.modem
+        return (self.entity_description.attrs_fn(modem) or None) if modem else None

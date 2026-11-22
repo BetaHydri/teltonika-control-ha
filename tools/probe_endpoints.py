@@ -491,6 +491,51 @@ def print_failover_order(
             print(f"    location.source={location.get('source')!r}")
 
 
+# Keys of a mobile cell that would tell where the router is; never printed.
+CELL_LOCATION_KEYS = re.compile(r"cell|lac|tac|mcc|mnc|pci|pcid|operator|oper", re.IGNORECASE)
+
+
+def print_mobile_signal(modems: Any) -> None:
+    """Print the signal per carrier and per cell, to tell LTE from 5G.
+
+    Shows the band names and the signal values of ``ca_signal`` and
+    ``cell_info``. Cell ID, area codes, network codes and the physical cell
+    ID are left out, because they tell where the router is.
+    """
+    print("\nMobile signal (/modems/status), without cell IDs:")
+    if not isinstance(modems, list):
+        return
+    for modem in modems:
+        if not isinstance(modem, dict):
+            continue
+        print(
+            "    modem: conntype={c!r} ntype={n!r} band={b!r} rsrp={rsrp} rsrq={rsrq} "
+            "sinr={sinr} rssi={rssi}".format(
+                c=modem.get("conntype"),
+                n=modem.get("ntype"),
+                b=modem.get("band"),
+                rsrp=modem.get("rsrp"),
+                rsrq=modem.get("rsrq"),
+                sinr=modem.get("sinr"),
+                rssi=modem.get("rssi"),
+            )
+        )
+        for name in ("ca_signal", "cell_info"):
+            rows = modem.get(name)
+            if not isinstance(rows, list):
+                print(f"    {name}: {type(rows).__name__}")
+                continue
+            for index, row in enumerate(rows):
+                if not isinstance(row, dict):
+                    continue
+                shown = {
+                    key: value
+                    for key, value in sorted(row.items())
+                    if not CELL_LOCATION_KEYS.search(key)
+                }
+                print(f"    {name}[{index}]: {json.dumps(shown, ensure_ascii=False)}")
+
+
 async def main() -> int:
     try:
         host = os.environ["TELTONIKA_HOST"].strip().rstrip("/")
@@ -514,6 +559,7 @@ async def main() -> int:
             results.get("/failover/interfaces/config"),
             wireless,
         )
+        print_mobile_signal(results.get("/modems/status"))
         print_failover_order(
             results.get("/failover/members/config"),
             results.get("/failover/policies/config"),

@@ -518,6 +518,101 @@ def is_modem_online(modem: dict[str, Any]) -> bool:
     return modem.get("simstate") is not None or modem.get("conntype") is not None
 
 
+SIGNAL_LTE = "lte"
+SIGNAL_NR = "nr"
+SIGNAL_TECHNOLOGIES = (SIGNAL_LTE, SIGNAL_NR)
+
+
+@dataclass(frozen=True, slots=True)
+class MobileSignal:
+    """The signal of one radio technology (LTE or 5G NR) of a modem.
+
+    In 5G NSA the modem uses LTE and 5G at the same time; the main values of
+    the modem status belong to the LTE anchor only. The carriers of
+    ``ca_signal`` (bands such as "LTE B3" and "5G N1") tell them apart.
+    """
+
+    technology: str
+    band: str | None
+    rsrp: float | None
+    rsrq: float | None
+    sinr: float | None
+    rssi: float | None
+    # How many carriers of this technology the modem aggregates.
+    carriers: int
+    # The bands of all carriers of this technology, best first.
+    bands: tuple[str, ...] = ()
+
+
+def signal_technology(band: Any) -> str | None:
+    """Tell LTE from 5G by the band name ("LTE B3", "5G N1", also "NR5G n78")."""
+    text = str(band or "").strip().upper()
+    if text.startswith("LTE"):
+        return SIGNAL_LTE
+    if text.startswith(("5G", "NR")):
+        return SIGNAL_NR
+    return None
+
+
+def _rsrp_order(row: dict[str, Any]) -> float:
+    value = to_float(row.get("rsrp"))
+    return value if value is not None else -999.0
+
+
+def derive_mobile_signal(modem: dict[str, Any]) -> dict[str, MobileSignal]:
+    """Return the signal per technology, from the carriers or else the cells.
+
+    LTE takes the primary carrier if it is an LTE one, else the strongest LTE
+    carrier; 5G takes the strongest 5G carrier. Without carriers, the cell
+    list gives one value per technology (an LTE cell has an EARFCN, a 5G cell
+    an NR-ARFCN); "N/A" counts as missing.
+    """
+    result: dict[str, MobileSignal] = {}
+    carriers = [row for row in modem.get("ca_signal") or [] if isinstance(row, dict)]
+    for technology in SIGNAL_TECHNOLOGIES:
+        rows = [row for row in carriers if signal_technology(row.get("band")) == technology]
+        if not rows:
+            continue
+        ranked = sorted(rows, key=_rsrp_order, reverse=True)
+        primary = next((row for row in rows if _flag(row.get("primary"), False)), None)
+        best = primary or ranked[0]
+        result[technology] = MobileSignal(
+            technology=technology,
+            band=_first_text(best.get("band")),
+            rsrp=to_float(best.get("rsrp")),
+            rsrq=to_float(best.get("rsrq")),
+            sinr=to_float(best.get("sinr")),
+            rssi=to_float(best.get("rssi")),
+            carriers=len(rows),
+            bands=tuple(
+                text for row in ([best] + [r for r in ranked if r is not best])
+                if (text := _first_text(row.get("band")))
+            ),
+        )
+    for row in modem.get("cell_info") or []:
+        if not isinstance(row, dict):
+            continue
+        if to_float(row.get("earfcn")) is not None:
+            technology = SIGNAL_LTE
+        elif to_float(row.get("nr-arfcn")) is not None:
+            technology = SIGNAL_NR
+        else:
+            continue
+        values = [to_float(row.get(key)) for key in ("rsrp", "rsrq", "sinr")]
+        if technology in result or all(value is None for value in values):
+            continue
+        result[technology] = MobileSignal(
+            technology=technology,
+            band=None,
+            rsrp=values[0],
+            rsrq=values[1],
+            sinr=values[2],
+            rssi=None,
+            carriers=1,
+        )
+    return result
+
+
 def modem_sim_missing(modem: dict[str, Any]) -> bool | None:
     """Return whether the active SIM slot is empty.
 

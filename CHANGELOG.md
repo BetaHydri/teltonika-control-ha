@@ -8,6 +8,22 @@ and this project adheres to
 
 ## [Unreleased]
 
+## [0.22.0] - 2026-11-22
+
+### Added
+
+- **LTE and 5G signal apart.** In 5G NSA the modem uses LTE and 5G at the same
+  time, and the RSRP, RSRQ and SINR of the modem status belong to the LTE
+  anchor only. New sensors per modem: **LTE band**, **LTE RSRP**, **LTE
+  RSRQ**, **LTE SINR** and the same for **5G**. They come from the carriers of
+  the modem status (`ca_signal`, bands such as `LTE B3` and `5G N1`): LTE from
+  the primary carrier, 5G from the strongest 5G carrier. The band sensor lists
+  the number of carriers and their bands in its attributes. Without carriers
+  the cell list (`cell_info`) is used. The sensors of a technology appear once
+  the modem reports it.
+- Probe tool: a table of the signal per carrier and per cell, without cell
+  ID, area and network codes or physical cell ID.
+
 ## [0.21.0] - 2026-11-22
 
 ### Added
