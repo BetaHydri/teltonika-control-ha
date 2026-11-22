@@ -80,6 +80,15 @@
   },
   "entity": {
     "sensor": {
+      "starlink_downlink": { "name": "Download" },
+      "starlink_uplink": { "name": "Upload" },
+      "starlink_ping_latency": { "name": "Ping-Latenz" },
+      "starlink_ping_drop_rate": { "name": "Ping-Verlust" },
+      "starlink_obstructed_share": { "name": "Verdeckt" },
+      "starlink_alerts": { "name": "Warnungen" },
+      "starlink_azimuth": { "name": "Azimut" },
+      "starlink_elevation": { "name": "Elevation" },
+      "starlink_mobility_class": { "name": "Mobilitätsklasse" },
       "uplink": {
         "name": "Uplink",
         "state": {
@@ -162,6 +171,11 @@
       "gps": { "name": "Position" }
     },
     "binary_sensor": {
+      "starlink_online": { "name": "Online" },
+      "starlink_in_use": { "name": "In Benutzung" },
+      "starlink_obstructed": { "name": "Gerade verdeckt" },
+      "starlink_alert": { "name": "Warnung" },
+      "starlink_heating": { "name": "Heizt" },
       "wifi_connected": { "name": "WLAN verbunden" },
       "internet": { "name": "Internet" },
       "login_required": { "name": "Hotspot-Anmeldung nötig" },
@@ -179,6 +193,9 @@
       "data_limit_reached": { "name": "Datenlimit erreicht {name}" }
     },
     "button": {
+      "starlink_stow": { "name": "Verstauen" },
+      "starlink_unstow": { "name": "Ausfahren" },
+      "starlink_reboot": { "name": "Neu starten" },
       "reboot": { "name": "Router neu starten" },
       "reconnect_wifi": { "name": "WLAN neu verbinden" },
       "restart_mobile": { "name": "Mobilfunk neu verbinden" },
@@ -192,6 +209,31 @@
       "install_firmware": { "name": "Firmware installieren" }
     },
     "select": {
+      "uplink_order": {
+        "name": "Uplink-Reihenfolge",
+        "state": {
+          "ethernet_mobile": "Ethernet → Mobilfunk",
+          "ethernet_mobile_wifi": "Ethernet → Mobilfunk → WLAN",
+          "ethernet_wifi": "Ethernet → WLAN",
+          "ethernet_wifi_mobile": "Ethernet → WLAN → Mobilfunk",
+          "mobile_ethernet": "Mobilfunk → Ethernet",
+          "mobile_ethernet_wifi": "Mobilfunk → Ethernet → WLAN",
+          "mobile_starlink": "Mobilfunk → Starlink",
+          "mobile_starlink_wifi": "Mobilfunk → Starlink → WLAN",
+          "mobile_wifi_ethernet": "Mobilfunk → WLAN → Ethernet",
+          "mobile_wifi_starlink": "Mobilfunk → WLAN → Starlink",
+          "starlink_mobile": "Starlink → Mobilfunk",
+          "starlink_mobile_wifi": "Starlink → Mobilfunk → WLAN",
+          "starlink_wifi": "Starlink → WLAN",
+          "starlink_wifi_mobile": "Starlink → WLAN → Mobilfunk",
+          "wifi_ethernet": "WLAN → Ethernet",
+          "wifi_ethernet_mobile": "WLAN → Ethernet → Mobilfunk",
+          "wifi_mobile_ethernet": "WLAN → Mobilfunk → Ethernet",
+          "wifi_mobile_starlink": "WLAN → Mobilfunk → Starlink",
+          "wifi_starlink": "WLAN → Starlink",
+          "wifi_starlink_mobile": "WLAN → Starlink → Mobilfunk"
+        }
+      },
       "priority": {
         "name": "Uplink-Priorität",
         "state": {
@@ -235,6 +277,20 @@
     }
   },
   "services": {
+    "set_uplink_order": {
+      "name": "Uplink-Reihenfolge setzen",
+      "description": "Legt die Reihenfolge der Uplinks fest, der beste zuerst, zum Beispiel starlink, wifi, mobile. Mit Prüfung kommt die alte Reihenfolge zurück, wenn nach 25 Sekunden kein Internet da ist.",
+      "fields": {
+        "order": {
+          "name": "Reihenfolge",
+          "description": "starlink (oder ethernet), wifi und mobile, der beste zuerst, mit Kommas getrennt."
+        },
+        "verify": {
+          "name": "Internet prüfen",
+          "description": "Zur alten Reihenfolge zurück, wenn mit der neuen kein Internet da ist."
+        }
+      }
+    },
     "portal_mode": {
       "name": "Auf Hotspot-Anmeldung warten",
       "description": "Bevorzugt WLAN und wartet, bis die Anmeldeseite des Hotspots bestätigt ist. Fällt auf Mobilfunk zurück, wenn rechtzeitig kein Internet da ist.       Löst das Ereignis teltonika_control_portal_result aus.",

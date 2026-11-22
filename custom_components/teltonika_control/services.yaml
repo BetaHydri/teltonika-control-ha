@@ -25,6 +25,21 @@ set_priority:
       default: true
       selector:
         boolean:
+set_uplink_order:
+  target:
+    entity:
+      integration: teltonika_control
+  fields:
+    order:
+      required: true
+      example: "starlink, wifi, mobile"
+      selector:
+        text:
+    verify:
+      required: false
+      default: true
+      selector:
+        boolean:
 scan_wifi:
   target:
     entity:

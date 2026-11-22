@@ -8,10 +8,12 @@ from homeassistant.components.button import ButtonDeviceClass, ButtonEntity
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
+from .const import STARLINK_ACTIONS
 from .coordinator import TeltonikaConfigEntry, TeltonikaCoordinator
 from .entity import (
     TeltonikaEntity,
     TeltonikaModemEntity,
+    TeltonikaStarlinkEntity,
     TeltonikaTunnelEntity,
     TeltonikaVpnEntity,
     async_add_discovered,
@@ -30,6 +32,15 @@ async def async_setup_entry(
     coordinator = entry.runtime_data
     async_add_entities(
         [TeltonikaRebootButton(coordinator), TeltonikaReconnectWifiButton(coordinator)]
+    )
+    async_add_discovered(
+        entry,
+        async_add_entities,
+        lambda c: (
+            (f"starlink_{action}", lambda a=action: TeltonikaStarlinkButton(c, a))
+            for action in STARLINK_ACTIONS
+            if c.data.starlink is not None
+        ),
     )
     async_add_discovered(
         entry,
@@ -96,6 +107,21 @@ async def async_setup_entry(
             for modem_id in c.modem_ids()
         ),
     )
+
+
+class TeltonikaStarlinkButton(TeltonikaStarlinkEntity, ButtonEntity):
+    """Stows, unstows or reboots the Starlink dish."""
+
+    def __init__(self, coordinator: TeltonikaCoordinator, action: str) -> None:
+        super().__init__(coordinator, action)
+        self._action = action
+        self._attr_translation_key = f"starlink_{action}"
+        if action == "reboot":
+            self._attr_device_class = ButtonDeviceClass.RESTART
+
+    async def async_press(self) -> None:
+        """Run the action on the dish."""
+        await self.coordinator.async_starlink_action(self._action)
 
 
 class TeltonikaReconnectVpnButton(TeltonikaTunnelEntity, ButtonEntity):

@@ -229,6 +229,8 @@ to:
 | Setup, model and firmware | System, Device, Info | Read |
 | Uplink and priority state | Network, Interfaces | Read |
 | Uplink priority, hotspot login mode | Network, Interfaces | Write |
+| Uplink order (with a wired uplink) | Network, Interfaces and Network, Failover | Read and write |
+| Starlink dish state and buttons | The router's Starlink page | Read and write |
 | Wi-Fi client and access point state | Network, Wireless, SSIDs | Read |
 | Access point switches, reconnect Wi-Fi, scan, save and remove networks | Network, Wireless, SSIDs | Write |
 | Modem sensors | Network, Mobile | Read |
@@ -522,6 +524,30 @@ the hotspot answers (for example its gateway) in Network, Failover.
 **Failover Wi-Fi online** is the router's check result, not proof that the
 Wi-Fi has no internet. Use **Wi-Fi connected** and **Internet** for the state of
 the Wi-Fi itself.
+
+### Starlink and uplink order
+
+A Starlink dish (or any other wired uplink) at the WAN port shows up in the
+failover as an interface of type `wired`. Then the integration adds:
+
+- A select **Uplink order** with every order of the uplink kinds the router
+  has, for example *Starlink → Wi-Fi → Mobile* or *Wi-Fi → Starlink → Mobile*.
+  The failover uses the first one that is online. The select writes the
+  metric of each interface and of its member in the failover policy, just as
+  the router's own failover page keeps both in step. It is unavailable when
+  the failover runs in the load balancing mode. The **Uplink priority** select
+  is unavailable while this one exists.
+- If the router reports the dish (`/starlink/status`, RutOS 7.24 and newer),
+  a device **Starlink** below the router with download, upload, ping latency,
+  ping drop rate, obstructed share, active alerts (the attribute `alerts`
+  lists them), azimuth and elevation, the binary sensors **Online**, **In
+  use**, **Obstructed now**, **Alert** and **Heating**, and the buttons
+  **Stow**, **Unstow** and **Restart**. Values the dish does not report (the
+  ping drop rate, "obstructed now") stay unknown.
+
+Switching the dish's power is not part of this integration: use the switch
+of the relay that feeds it. While the dish is off, the failover passes over
+it and the Starlink entities become unavailable.
 
 ### Firewall
 
@@ -914,6 +940,7 @@ you a notification when `sensor.my_router_firmware_status` reports `ready`, see 
 |---|---|
 | `portal_mode` | Prefer Wi-Fi and wait for the hotspot login |
 | `set_priority` | Wi-Fi or mobile first, optionally rolled back without internet |
+| `set_uplink_order` | Put the uplinks in order, for example `starlink, wifi, mobile`, optionally rolled back without internet, see [Starlink and uplink order](#starlink-and-uplink-order) |
 | `scan_wifi` | Return nearby networks (response data) |
 | `join_wifi` | Save a network as Wi-Fi client, or into the Multi AP list on a Multi AP radio; mobile stays preferred |
 | `forget_wifi` | Remove a saved client network (`station_id`) or a Multi AP list entry (`ssid`) |

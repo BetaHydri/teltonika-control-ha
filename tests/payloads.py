@@ -403,7 +403,75 @@ DATA_USAGE_MONTH = [
 ]
 
 
-def payloads(*, wifi_metric: int | None = None, wireguard: bool = True) -> dict[str, Any]:
+# A Starlink dish at the WAN port, shaped like the answers of a RUTC50 with
+# RutOS 7.24: the failover uses the members of the "mwan" policy, whose
+# metrics the router keeps equal to the interface metrics. Values made up.
+STARLINK_INTERFACE = {
+    "id": "wan",
+    "name": "starlink_v4",
+    "type": "ethernet",
+    "up": True,
+    "metric": 3,
+    "route": [{"target": "0.0.0.0", "mask": 0}],
+    "ipaddrs": ["100.64.0.10/10"],
+}
+STARLINK_FAILOVER_CONFIG = {
+    "id": "wan",
+    "name": "starlink_v4",
+    "enabled": "1",
+    "network_type": "wired",
+}
+STARLINK_FAILOVER_STATUS = {
+    "enabled": True,
+    "status": "online",
+    "score": 6,
+    "up": True,
+    "online": 90935,
+    "offline": 0,
+    "lost": 0,
+    "age": 1,
+}
+FAILOVER_MODE = [{".type": "general", "id": "general", "mode": "mwan"}]
+FAILOVER_MEMBERS = [
+    {"id": "wan_member_mwan", "interface": "starlink_v4", "metric": "3"},
+    {"id": "mob1s1a1_member_mwan", "interface": "mob1s1a1", "metric": "4"},
+    {"id": "wan2_member_mwan", "interface": "wifi4", "metric": "10"},
+    {"id": "wan_member_balance", "interface": "starlink_v4", "metric": "1", "weight": "1"},
+    {"id": "wan2_member_balance", "interface": "wifi4", "metric": "1", "weight": "1"},
+]
+FAILOVER_POLICIES = [
+    {
+        "id": "mwan_default",
+        "name": "mwan",
+        "use_member": ["wan_member_mwan", "mob1s1a1_member_mwan", "wan2_member_mwan"],
+    },
+    {
+        "id": "balance_default",
+        "name": "balance",
+        "use_member": ["wan_member_balance", "wan2_member_balance"],
+    },
+]
+# As a dish without alerts answers: "alerts" and "location" are empty lists,
+# the drop rate and "currently_obstructed" are missing.
+STARLINK_STATUS = {
+    "id": "ut01000000-00000000-00000000",
+    "hardware_version": "rev4_prod1",
+    "software_version": "2026.11.12.mr00000",
+    "mobility_class": "mobile",
+    "downlink_throughput": 23102.227,
+    "uplink_throughput": 33906.754,
+    "pop_ping_latency": 27.910736,
+    "fraction_obstructed": 0.0013248542,
+    "boresight_azimuth_deg": 19.657991,
+    "boresight_elevation_deg": 88.121254,
+    "alerts": [],
+    "location": [],
+}
+
+
+def payloads(
+    *, wifi_metric: int | None = None, wireguard: bool = True, starlink: bool = False
+) -> dict[str, Any]:
     """Return fresh copies; optionally give Wi-Fi a better metric than mobile."""
     data = {
         "interfaces": deepcopy(INTERFACES_STATUS),
@@ -440,4 +508,13 @@ def payloads(*, wifi_metric: int | None = None, wireguard: bool = True) -> dict[
         data["config"][1]["metric"] = str(wifi_metric)
         # A Wi-Fi that is meant to carry the traffic is online for the failover.
         data["failover"]["wan2"]["status"] = "online"
+    if starlink:
+        data["interfaces"].append(deepcopy(STARLINK_INTERFACE))
+        data["config"].append({"id": "wan", "metric": "3"})
+        data["failover_config"].append(deepcopy(STARLINK_FAILOVER_CONFIG))
+        data["failover"]["wan"] = deepcopy(STARLINK_FAILOVER_STATUS)
+        data["failover_mode"] = deepcopy(FAILOVER_MODE)
+        data["failover_members"] = deepcopy(FAILOVER_MEMBERS)
+        data["failover_policies"] = deepcopy(FAILOVER_POLICIES)
+        data["starlink"] = deepcopy(STARLINK_STATUS)
     return data

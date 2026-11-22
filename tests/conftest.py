@@ -94,6 +94,7 @@ def mock_router(
     firmware: dict[str, Any] | bool = True,
     firmware_progress: dict[str, Any] | bool = True,
     vpn: dict[str, dict[str, Any]] | None = None,
+    starlink: dict[str, Any] | bool = False,
 ) -> None:
     """Register answers for every endpoint the integration polls.
 
@@ -104,7 +105,9 @@ def mock_router(
     "tailscale" to its ``config`` and ``status`` answers; the other types
     are missing on the router.
     """
-    data = payloads(wifi_metric=wifi_metric, wireguard=wireguard)
+    data = payloads(
+        wifi_metric=wifi_metric, wireguard=wireguard, starlink=starlink is not False
+    )
     headers = {"Date": date} if date else None
     aioclient_mock.post(
         f"{BASE}/login",
@@ -184,6 +187,30 @@ def mock_router(
             json={"success": True, "data": body},
             headers=headers,
         )
+    if starlink is not False:
+        # A Starlink dish at the WAN port: the failover order and the dish.
+        for path, body in (
+            ("/failover/mode/config", data["failover_mode"]),
+            ("/failover/members/config", data["failover_members"]),
+            ("/failover/policies/config", data["failover_policies"]),
+            (
+                "/starlink/status",
+                starlink if isinstance(starlink, dict) else data["starlink"],
+            ),
+        ):
+            aioclient_mock.get(f"{BASE}{path}", json={"success": True, "data": body})
+        for path in (
+            "/interfaces/config/wan",
+            "/interfaces/config/mob1s1a1",
+            "/failover/members/config/wan_member_mwan",
+            "/failover/members/config/mob1s1a1_member_mwan",
+            "/failover/members/config/wan2_member_mwan",
+            "/starlink/actions/stow",
+            "/starlink/actions/unstow",
+            "/starlink/actions/reboot",
+        ):
+            for method in (aioclient_mock.post, aioclient_mock.put):
+                method(f"{BASE}{path}", json={"success": True})
     aioclient_mock.get(PROBE_URL, status=204 if internet else 200)
     for method in (aioclient_mock.post, aioclient_mock.put, aioclient_mock.delete):
         method(f"{BASE}/system/actions/reboot", json={"success": True})

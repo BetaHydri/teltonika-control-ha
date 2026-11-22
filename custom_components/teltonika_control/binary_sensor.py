@@ -19,6 +19,7 @@ from .coordinator import TeltonikaConfigEntry, TeltonikaCoordinator
 from .entity import (
     TeltonikaEntity,
     TeltonikaModemEntity,
+    TeltonikaStarlinkEntity,
     TeltonikaTunnelEntity,
     TeltonikaVpnEntity,
     async_add_discovered,
@@ -65,6 +66,49 @@ ROUTER_BINARY_SENSORS: tuple[RouterBinarySensorDescription, ...] = (
     ),
 )
 
+def _wired_online(data: TeltonikaData) -> bool | None:
+    """Return whether the failover check passes on the wired uplink."""
+    rows = [i for i in data.failover if i.kind == UPLINK_ETHERNET and i.online is not None]
+    if not rows:
+        return None
+    return any(i.online for i in rows)
+
+
+STARLINK_BINARY_SENSORS: tuple[RouterBinarySensorDescription, ...] = (
+    RouterBinarySensorDescription(
+        key="online",
+        translation_key="starlink_online",
+        device_class=BinarySensorDeviceClass.CONNECTIVITY,
+        value_fn=_wired_online,
+    ),
+    RouterBinarySensorDescription(
+        key="in_use",
+        translation_key="starlink_in_use",
+        value_fn=lambda d: d.uplink is not None and d.uplink.kind == UPLINK_ETHERNET,
+    ),
+    RouterBinarySensorDescription(
+        key="obstructed",
+        translation_key="starlink_obstructed",
+        device_class=BinarySensorDeviceClass.PROBLEM,
+        value_fn=lambda d: d.starlink.currently_obstructed if d.starlink else None,
+    ),
+    RouterBinarySensorDescription(
+        key="alert",
+        translation_key="starlink_alert",
+        device_class=BinarySensorDeviceClass.PROBLEM,
+        # Heating is an alert of the dish, but nothing is wrong.
+        value_fn=lambda d: any(a != "isHeating" for a in d.starlink.alerts)
+        if d.starlink
+        else None,
+    ),
+    RouterBinarySensorDescription(
+        key="heating",
+        translation_key="starlink_heating",
+        device_class=BinarySensorDeviceClass.HEAT,
+        value_fn=lambda d: d.starlink.heating if d.starlink else None,
+    ),
+)
+
 VPN_BINARY_SENSOR = RouterBinarySensorDescription(
     key="vpn_reachable",
     translation_key="vpn_reachable",
@@ -80,6 +124,18 @@ async def async_setup_entry(
 ) -> None:
     """Set up the binary sensors."""
     coordinator = entry.runtime_data
+    async_add_discovered(
+        entry,
+        async_add_entities,
+        lambda c: (
+            (
+                f"starlink_{description.key}",
+                lambda desc=description: TeltonikaStarlinkBinarySensor(c, desc),
+            )
+            for description in STARLINK_BINARY_SENSORS
+            if c.data.starlink is not None
+        ),
+    )
     descriptions = list(ROUTER_BINARY_SENSORS)
     if coordinator.vpn_host:
         descriptions.append(VPN_BINARY_SENSOR)
@@ -401,6 +457,25 @@ class TeltonikaTunnelUp(TeltonikaTunnelEntity, BinarySensorEntity):
 
 class TeltonikaRouterBinarySensor(TeltonikaEntity, BinarySensorEntity):
     """A binary sensor of the router."""
+
+    entity_description: RouterBinarySensorDescription
+
+    def __init__(
+        self,
+        coordinator: TeltonikaCoordinator,
+        description: RouterBinarySensorDescription,
+    ) -> None:
+        super().__init__(coordinator, description.key)
+        self.entity_description = description
+
+    @property
+    def is_on(self) -> bool | None:
+        """Return the state."""
+        return self.entity_description.value_fn(self.coordinator.data)
+
+
+class TeltonikaStarlinkBinarySensor(TeltonikaStarlinkEntity, BinarySensorEntity):
+    """A binary sensor of the Starlink dish."""
 
     entity_description: RouterBinarySensorDescription
 

@@ -12,6 +12,7 @@ from .const import (
     BAND_5,
     BAND_6,
     BAND_24,
+    ORDER_KINDS,
     PORTAL_IDLE,
     PORTAL_LOGIN_REQUIRED,
     PORTAL_NO_WIFI,
@@ -1069,6 +1070,16 @@ def _failover_online(status: str) -> bool | None:
     return None
 
 
+def has_wired_failover(config: Iterable[dict[str, Any]] | None) -> bool:
+    """Return whether an enabled wired uplink (such as Starlink) is in the failover."""
+    return any(
+        isinstance(row, dict)
+        and str(row.get("network_type") or "").strip().lower() == "wired"
+        and _flag(row.get("enabled"), True)
+        for row in config or []
+    )
+
+
 def derive_failover(
     raw: Any,
     config: Iterable[dict[str, Any]] | None = None,
@@ -1481,6 +1492,244 @@ def derive_firmware(installed: str | None, raw: Any) -> FirmwareInfo | None:
     )
 
 
+@dataclass(frozen=True, slots=True)
+class StarlinkStatus:
+    """The Starlink dish as the router reports it (``/starlink/status``).
+
+    Throughputs are in bit/s, the ping latency in milliseconds, the ping drop
+    rate and the obstructed fraction as a share from 0 to 1. The router leaves
+    out values it does not have (for example the drop rate), they are None.
+    """
+
+    hardware_version: str | None
+    software_version: str | None
+    mobility_class: str | None
+    downlink: float | None
+    uplink: float | None
+    ping_latency: float | None
+    ping_drop_rate: float | None
+    fraction_obstructed: float | None
+    currently_obstructed: bool | None
+    azimuth: float | None
+    elevation: float | None
+    # Names of the alerts that are on, such as "isHeating".
+    alerts: tuple[str, ...] = ()
+
+    @property
+    def heating(self) -> bool:
+        """Return whether the dish melts snow."""
+        return "isHeating" in self.alerts
+
+
+def _active_alerts(value: Any) -> tuple[str, ...]:
+    """Return the names of the alerts that are on.
+
+    The documentation shows an object of flags; a router without alerts sends
+    an empty list instead. A list of names is taken as the names that are on.
+    """
+    if isinstance(value, dict):
+        return tuple(
+            sorted(str(key) for key, flag in value.items() if _flag(flag, False))
+        )
+    if isinstance(value, list):
+        return tuple(sorted(str(item) for item in value if isinstance(item, str)))
+    return ()
+
+
+def _optional_bool(value: Any) -> bool | None:
+    return None if value is None else _flag(value, False)
+
+
+def derive_starlink(raw: Any) -> StarlinkStatus | None:
+    """Read ``/starlink/status``; None if the router reports no dish."""
+    if not isinstance(raw, dict) or not raw:
+        return None
+    return StarlinkStatus(
+        hardware_version=_first_text(raw.get("hardware_version")),
+        software_version=_first_text(raw.get("software_version")),
+        mobility_class=_first_text(raw.get("mobility_class")),
+        downlink=to_float(raw.get("downlink_throughput")),
+        uplink=to_float(raw.get("uplink_throughput")),
+        ping_latency=to_float(raw.get("pop_ping_latency")),
+        ping_drop_rate=to_float(raw.get("pop_ping_drop_rate")),
+        fraction_obstructed=to_float(raw.get("fraction_obstructed")),
+        currently_obstructed=_optional_bool(raw.get("currently_obstructed")),
+        azimuth=to_float(raw.get("boresight_azimuth_deg")),
+        elevation=to_float(raw.get("boresight_elevation_deg")),
+        alerts=_active_alerts(raw.get("alerts")),
+    )
+
+
+@dataclass(frozen=True, slots=True)
+class OrderInterface:
+    """One uplink interface in the failover order."""
+
+    interface_id: str
+    # The logical name the failover and its members use (``starlink_v4``).
+    name: str
+    kind: str
+    enabled: bool
+    metric: int | None
+
+
+@dataclass(frozen=True, slots=True)
+class UplinkOrder:
+    """The order in which the failover tries the uplinks.
+
+    RutOS keeps two numbers in step: the metric of each network interface and
+    the metric of its member in the failover policy. The policy decides what
+    the failover uses, so both are read and written.
+    """
+
+    interfaces: tuple[OrderInterface, ...]
+    # The kinds with at least one enabled interface, best first.
+    kinds: tuple[str, ...]
+    # Failover mode ("mwan" uses the members one after the other), None if unknown.
+    mode: str | None
+    # Interface name -> (member id, member metric) of the active policy.
+    members: dict[str, tuple[str, int | None]] = field(default_factory=dict)
+
+    @property
+    def has_wired(self) -> bool:
+        """Return whether a wired uplink (such as Starlink) is in the failover."""
+        return ORDER_KIND_WIRED in self.kinds
+
+
+ORDER_KIND_WIRED = UPLINK_ETHERNET
+
+
+def _policy_members(
+    mode: str | None,
+    policies: Iterable[dict[str, Any]] | None,
+    members: Iterable[dict[str, Any]] | None,
+) -> dict[str, tuple[str, int | None]]:
+    """Return interface name -> (member id, metric) of the policy in use."""
+    if not mode:
+        return {}
+    rows = [row for row in policies or [] if isinstance(row, dict)]
+    policy = next((row for row in rows if str(row.get("name")) == mode), None) or next(
+        (row for row in rows if str(row.get("id", "")).startswith(f"{mode}_")), None
+    )
+    if policy is None:
+        return {}
+    used = policy.get("use_member") or []
+    if isinstance(used, str):
+        used = used.split()
+    by_id = {
+        str(row["id"]): row for row in members or [] if isinstance(row, dict) and row.get("id")
+    }
+    result: dict[str, tuple[str, int | None]] = {}
+    for member_id in used:
+        row = by_id.get(str(member_id))
+        if row is None or not row.get("interface"):
+            continue
+        result[str(row["interface"])] = (str(member_id), to_int(row.get("metric")))
+    return result
+
+
+def derive_uplink_order(
+    failover_config: Iterable[dict[str, Any]] | None,
+    interface_config: Iterable[dict[str, Any]] | None,
+    wifi_networks: set[str] | None = None,
+    mode_config: Any = None,
+    members: Iterable[dict[str, Any]] | None = None,
+    policies: Iterable[dict[str, Any]] | None = None,
+) -> UplinkOrder | None:
+    """Tell in which order the failover uses mobile, Wi-Fi and wired uplinks.
+
+    Every interface of the failover configuration that is enabled there or
+    that has a member in the active policy takes part; a switched off SIM slot
+    keeps its place behind the other mobile interfaces. None without at least
+    two kinds of uplink.
+    """
+    networks = wifi_networks or set()
+    metrics = {
+        str(row["id"]): to_int(row.get("metric"))
+        for row in interface_config or []
+        if isinstance(row, dict) and row.get("id")
+    }
+    mode: str | None = None
+    if isinstance(mode_config, list) and mode_config and isinstance(mode_config[0], dict):
+        mode = _first_text(mode_config[0].get("mode"))
+    elif isinstance(mode_config, dict):
+        mode = _first_text(mode_config.get("mode"))
+    policy_members = _policy_members(mode, policies, members)
+
+    interfaces: list[OrderInterface] = []
+    for row in failover_config or []:
+        if not isinstance(row, dict) or not row.get("id"):
+            continue
+        interface_id = str(row["id"])
+        name = str(row.get("name") or interface_id)
+        enabled = _flag(row.get("enabled"), True)
+        if not enabled and name not in policy_members:
+            continue
+        kind = failover_kind(interface_id, name, row.get("network_type"), networks)
+        if kind not in ORDER_KINDS:
+            continue
+        interfaces.append(
+            OrderInterface(
+                interface_id=interface_id,
+                name=name,
+                kind=kind,
+                enabled=enabled,
+                metric=metrics.get(interface_id),
+            )
+        )
+
+    def best(kind: str) -> int:
+        values = [
+            i.metric if i.metric is not None else 999
+            for i in interfaces
+            if i.kind == kind and i.enabled
+        ]
+        return min(values) if values else 999
+
+    kinds = tuple(
+        sorted(
+            {i.kind for i in interfaces if i.enabled},
+            key=lambda kind: (best(kind), ORDER_KINDS.index(kind)),
+        )
+    )
+    if len(kinds) < 2:
+        return None
+    interfaces.sort(
+        key=lambda i: (i.metric is None, i.metric or 0, i.interface_id)
+    )
+    return UplinkOrder(
+        interfaces=tuple(interfaces), kinds=kinds, mode=mode, members=policy_members
+    )
+
+
+def plan_uplink_order(
+    order: UplinkOrder, wanted: Iterable[str]
+) -> tuple[dict[str, str], dict[str, str]]:
+    """Return the metrics to write for a new order of the uplink kinds.
+
+    ``wanted`` lists the kinds best first and must name each kind of
+    ``order.kinds`` once. The interfaces get the metrics 1, 2, 3 and so on in
+    the new order, the interfaces of one kind keep their order among each
+    other, as the router's own failover page does it. Returns the changed
+    interface metrics (interface id -> metric) and member metrics (member id
+    -> metric); RutOS wants metrics as text.
+    """
+    wanted = list(wanted)
+    if sorted(wanted) != sorted(order.kinds):
+        raise ValueError(
+            f"The order must name each of {', '.join(order.kinds)} once, got {', '.join(wanted)}"
+        )
+    sequence = [i for kind in wanted for i in order.interfaces if i.kind == kind]
+    interface_metrics: dict[str, str] = {}
+    member_metrics: dict[str, str] = {}
+    for number, interface in enumerate(sequence, start=1):
+        if interface.metric != number:
+            interface_metrics[interface.interface_id] = str(number)
+        member = order.members.get(interface.name)
+        if member is not None and member[1] != number:
+            member_metrics[member[0]] = str(number)
+    return interface_metrics, member_metrics
+
+
 @dataclass(slots=True)
 class TeltonikaData:
     """One snapshot of the router state."""
@@ -1525,6 +1774,10 @@ class TeltonikaData:
     vpn_instances: list[VpnInstance] = field(default_factory=list)
     data_today: DataUsage | None = None
     data_month: DataUsage | None = None
+    # Order of the uplink kinds in the failover, None without two kinds.
+    uplink_order: UplinkOrder | None = None
+    # The Starlink dish behind the router, None if the router reports none.
+    starlink: StarlinkStatus | None = None
 
     @classmethod
     def build(
@@ -1557,6 +1810,10 @@ class TeltonikaData:
         vpn_status: dict[str, Any] | None = None,
         data_usage_day: Any = None,
         data_usage_month: Any = None,
+        failover_mode: Any = None,
+        failover_members: list[dict[str, Any]] | None = None,
+        failover_policies: list[dict[str, Any]] | None = None,
+        starlink: Any = None,
     ) -> TeltonikaData:
         """Derive uplink, Wi-Fi client, priority, access points and position."""
         networks = wifi_network_names(wireless_config)
@@ -1610,6 +1867,15 @@ class TeltonikaData:
             firmware_download=derive_firmware_download(firmware_progress),
             data_today=derive_data_usage(data_usage_day),
             data_month=derive_data_usage(data_usage_month),
+            uplink_order=derive_uplink_order(
+                failover_config,
+                interface_config,
+                networks,
+                failover_mode,
+                failover_members,
+                failover_policies,
+            ),
+            starlink=derive_starlink(starlink),
             vpn_instances=[
                 instance
                 for kind in VPN_FAMILIES

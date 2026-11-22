@@ -80,6 +80,27 @@ class TeltonikaModemEntity(TeltonikaEntity):
         return super().available and modem is not None and is_modem_online(modem)
 
 
+class TeltonikaStarlinkEntity(TeltonikaEntity):
+    """An entity of the Starlink dish behind the router (child device)."""
+
+    def __init__(self, coordinator: TeltonikaCoordinator, key: str) -> None:
+        super().__init__(coordinator, f"starlink_{key}")
+        starlink = coordinator.data.starlink
+        self._attr_device_info = DeviceInfo(
+            identifiers={(DOMAIN, f"{coordinator.router.unique_id}_starlink")},
+            name="Starlink",
+            manufacturer="SpaceX",
+            model=starlink.hardware_version if starlink else None,
+            sw_version=starlink.software_version if starlink else None,
+            **_via_router(coordinator),
+        )
+
+    @property
+    def available(self) -> bool:
+        """Return False while the router reports no dish."""
+        return super().available and self.coordinator.data.starlink is not None
+
+
 class TeltonikaTunnelEntity(TeltonikaEntity):
     """An entity that belongs to one VPN tunnel of the router."""
 

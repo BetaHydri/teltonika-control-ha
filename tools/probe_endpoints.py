@@ -78,6 +78,12 @@ CANDIDATES = (
     "/failover/status",
     "/failover/rules/config",
     "/failover/interfaces/config",
+    # Failover order: mwan3 members carry their own metric next to the
+    # metric of the network interface.
+    "/failover/mode/config",
+    "/failover/members/config",
+    "/failover/policies/config",
+    "/interfaces/config",
     "/multiwan/status",
     "/firewall/port_forwards/config",
     "/firewall/rules/config",
@@ -133,6 +139,8 @@ CANDIDATES = (
     "/data_usage/day/status",
     "/io/status",
     "/ntp/config",
+    # Starlink dish behind the router (RutOS 7.24 and newer)
+    "/starlink/status",
 )
 
 SAFE_STRING_KEYS = {
@@ -176,7 +184,7 @@ SAFE_STRING_KEYS = {
 }
 SENSITIVE = re.compile(
     r"key|pass|secret|token|serial|imei|imsi|iccid|mac|addr|ip|host|endpoint|"
-    r"ssid|bssid|phone|number|user|name|psk|cert|pin|puk",
+    r"ssid|bssid|phone|number|user|name|psk|cert|pin(?!g)|puk|latitude|longitude|altitude",
     re.IGNORECASE,
 )
 MAX_LINE = 1800
@@ -417,6 +425,72 @@ def print_firewall_table(zones: Any, rules: Any, forwards: Any) -> None:
                 )
 
 
+def print_failover_order(
+    members: Any, policies: Any, interface_config: Any, starlink: Any
+) -> None:
+    """Print what decides the uplink order: interface and member metrics.
+
+    Also prints the Starlink dish state without its ID and location.
+    """
+    print("\nInterface metrics (/interfaces/config):")
+    if isinstance(interface_config, list):
+        for item in interface_config:
+            if isinstance(item, dict):
+                print(
+                    "    id={id} proto={proto} metric={metric} disabled={disabled}".format(
+                        id=item.get("id"),
+                        proto=item.get("proto"),
+                        metric=item.get("metric"),
+                        disabled=item.get("disabled"),
+                    )
+                )
+    print("\nFailover members (/failover/members/config):")
+    if isinstance(members, list):
+        for item in members:
+            if isinstance(item, dict):
+                print(
+                    "    id={id} name={name} interface={interface} metric={metric} "
+                    "weight={weight}".format(
+                        id=item.get("id"),
+                        name=item.get("name"),
+                        interface=item.get("interface"),
+                        metric=item.get("metric"),
+                        weight=item.get("weight"),
+                    )
+                )
+    print("\nFailover policies (/failover/policies/config):")
+    if isinstance(policies, list):
+        for item in policies:
+            if isinstance(item, dict):
+                fields = {
+                    key: value
+                    for key, value in item.items()
+                    if not SENSITIVE.search(key) or key == "name"
+                }
+                print("    " + json.dumps(fields, ensure_ascii=False)[:MAX_LINE])
+    print("\nStarlink (/starlink/status), without ID and location:")
+    if isinstance(starlink, dict):
+        for key in (
+            "software_version",
+            "hardware_version",
+            "mobility_class",
+            "downlink_throughput",
+            "uplink_throughput",
+            "pop_ping_latency",
+            "pop_ping_drop_rate",
+            "fraction_obstructed",
+            "currently_obstructed",
+        ):
+            print(f"    {key}={starlink.get(key)!r}")
+        alerts = starlink.get("alerts")
+        if isinstance(alerts, dict):
+            active = sorted(key for key, value in alerts.items() if value is True)
+            print(f"    alerts on: {', '.join(active) or '-'} (of {len(alerts)})")
+        location = starlink.get("location")
+        if isinstance(location, dict):
+            print(f"    location.source={location.get('source')!r}")
+
+
 async def main() -> int:
     try:
         host = os.environ["TELTONIKA_HOST"].strip().rstrip("/")
@@ -439,6 +513,12 @@ async def main() -> int:
             results.get("/interfaces/status"),
             results.get("/failover/interfaces/config"),
             wireless,
+        )
+        print_failover_order(
+            results.get("/failover/members/config"),
+            results.get("/failover/policies/config"),
+            results.get("/interfaces/config"),
+            results.get("/starlink/status"),
         )
         print_firewall_table(
             results.get("/firewall/zones/config"),

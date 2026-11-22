@@ -50,6 +50,7 @@ from .const import (
     DOMAIN,
     EVENT_PORTAL_RESULT,
     EVENT_SMS_RECEIVED,
+    FAILOVER_MODE_ORDERED,
     FIRMWARE_DOWNLOAD_SETTLE,
     FIRMWARE_INSTALL_GRACE,
     FIRMWARE_INSTALL_TIMEOUT,
@@ -68,6 +69,7 @@ from .const import (
     SIM_SWITCH_POLL,
     SIM_SWITCH_SETTLE,
     SLOW_PAGE_PAUSE,
+    STARLINK_ACTIONS,
     UPLINK_WIFI,
     VPN_FAMILIES,
     VPN_RECONNECT_DELAY,
@@ -89,11 +91,13 @@ from .models import (
     build_scan_networks,
     clean_phone_number,
     derive_installed_firmware,
+    has_wired_failover,
     is_modem_online,
     is_protected_interface,
     modem_sim_missing,
     next_multi_ap_priority,
     normalize_band,
+    plan_uplink_order,
     radio_band,
     radio_occupant,
     to_int,
@@ -122,6 +126,11 @@ PAGES: dict[str, tuple[Any, ...]] = {
     "dhcp": ("async_dhcp_leases", "medium"),
     "failover": ("async_failover_status", "medium"),
     "failover_config": ("async_failover_config", "config"),
+    # Read only when a wired uplink is in the failover, see _async_update_data.
+    "failover_mode": ("async_failover_mode", "config"),
+    "failover_members": ("async_failover_members", "config"),
+    "failover_policies": ("async_failover_policies", "config"),
+    "starlink": ("async_starlink_status", "status"),
     "data_limit": ("async_data_limit_status", "medium"),
     "sms": ("async_sms_messages", "medium"),
     "data_usage_day": ("async_data_usage", "medium", "day"),
@@ -369,6 +378,14 @@ class TeltonikaCoordinator(DataUpdateCoordinator[TeltonikaData]):
         multi_ap: list[dict[str, Any]] = []
         if any(item.get("mode") == "multi_ap" for item in wireless_config):
             multi_ap = (await self._async_read_pages(["multi_ap"]))["multi_ap"] or []
+        # A wired uplink in the failover (such as Starlink at the WAN port):
+        # read the failover order and ask for a Starlink dish. Routers with
+        # only mobile and Wi-Fi are not asked, which keeps their load as before.
+        order_parts: dict[str, Any] = {}
+        if has_wired_failover(failover_config):
+            order_parts = await self._async_read_pages(
+                ["failover_mode", "failover_members", "failover_policies", "starlink"]
+            )
 
         updates = parts["firmware_updates"]
         if updates:
@@ -411,6 +428,10 @@ class TeltonikaCoordinator(DataUpdateCoordinator[TeltonikaData]):
                 for kind in VPN_FAMILIES
             },
             vpn_status={kind.key: parts[f"vpn_{kind.key}_status"] for kind in VPN_FAMILIES},
+            failover_mode=order_parts.get("failover_mode"),
+            failover_members=order_parts.get("failover_members"),
+            failover_policies=order_parts.get("failover_policies"),
+            starlink=order_parts.get("starlink"),
         )
         data.portal_waiting = self.portal_waiting
         self._track_firmware(installed)
@@ -1140,6 +1161,80 @@ class TeltonikaCoordinator(DataUpdateCoordinator[TeltonikaData]):
         await self._async_apply_metric(stations, METRIC_MOBILE_FIRST)
         await self.async_request_refresh()
         return False
+
+    async def async_set_uplink_order(
+        self, kinds: list[str], *, verify: bool = False
+    ) -> bool:
+        """Put the uplink kinds (ethernet, wifi, mobile) in a new order.
+
+        Writes the metric of each network interface and of its member in the
+        failover policy, as the router's failover page does. With ``verify``
+        the old order comes back when the router has no internet afterwards.
+        Returns False after such a roll back.
+        """
+        _LOGGER.debug("Action: uplink order %s verify=%s", kinds, verify)
+        order = self.data.uplink_order
+        if order is None:
+            raise HomeAssistantError("The failover has fewer than two kinds of uplink")
+        if order.mode not in (None, FAILOVER_MODE_ORDERED):
+            raise HomeAssistantError(
+                f"The failover runs in mode {order.mode!r}, which shares the traffic "
+                "instead of using the uplinks in order"
+            )
+        try:
+            interface_metrics, member_metrics = plan_uplink_order(order, kinds)
+        except ValueError as err:
+            raise HomeAssistantError(str(err)) from err
+        if not interface_metrics and not member_metrics:
+            return True
+        # What to write to come back to the order before.
+        back_interfaces = {
+            i.interface_id: str(i.metric)
+            for i in order.interfaces
+            if i.interface_id in interface_metrics and i.metric is not None
+        }
+        back_members = {
+            member_id: str(metric)
+            for member_id, metric in order.members.values()
+            if member_id in member_metrics and metric is not None
+        }
+        await self._async_write_order(interface_metrics, member_metrics)
+        if not verify:
+            await self.async_request_refresh()
+            return True
+
+        await asyncio.sleep(PRIORITY_VERIFY_DELAY)
+        self._invalidate_config_pages()
+        await self.async_refresh()
+        if self.data.internet is not False:
+            return True
+        _LOGGER.info("No internet with the new uplink order, the old order comes back")
+        await self._async_write_order(back_interfaces, back_members)
+        await self.async_request_refresh()
+        return False
+
+    async def _async_write_order(
+        self, interface_metrics: dict[str, str], member_metrics: dict[str, str]
+    ) -> None:
+        async with translate_errors():
+            for interface_id, metric in interface_metrics.items():
+                await self.client.async_set_interface_metric(interface_id, metric)
+            for member_id, metric in member_metrics.items():
+                await self.client.async_set_failover_member_metric(member_id, metric)
+            # A Wi-Fi client installs its route with the new metric only after
+            # a reconnect (see _async_apply_metric).
+            for station in self.data.stations:
+                if station.interface_id in interface_metrics:
+                    await self.client.async_reconnect_wifi(station.config_id)
+
+    async def async_starlink_action(self, action: str) -> None:
+        """Stow, unstow or reboot the Starlink dish through the router."""
+        if action not in STARLINK_ACTIONS:
+            raise HomeAssistantError(f"Unknown Starlink action {action!r}")
+        _LOGGER.debug("Action: Starlink %s", action)
+        async with translate_errors():
+            await self.client.async_starlink_action(action)
+        await self.async_request_refresh()
 
     async def async_scan_wifi(self, radio: str | None = None) -> list[dict[str, Any]]:
         """Scan with one radio or with all radios and return trimmed results."""

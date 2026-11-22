@@ -35,6 +35,7 @@ from .coordinator import TeltonikaConfigEntry, TeltonikaCoordinator
 from .entity import (
     TeltonikaEntity,
     TeltonikaModemEntity,
+    TeltonikaStarlinkEntity,
     TeltonikaTunnelEntity,
     async_add_discovered,
 )
@@ -239,6 +240,90 @@ GPS_SENSORS: tuple[RouterSensorDescription, ...] = (
 )
 
 
+def _percent(value: float | None) -> float | None:
+    """Turn a share from 0 to 1 into percent."""
+    return None if value is None else round(value * 100, 2)
+
+
+STARLINK_SENSORS: tuple[RouterSensorDescription, ...] = (
+    RouterSensorDescription(
+        key="downlink",
+        translation_key="starlink_downlink",
+        device_class=SensorDeviceClass.DATA_RATE,
+        native_unit_of_measurement=UnitOfDataRate.BITS_PER_SECOND,
+        suggested_unit_of_measurement=UnitOfDataRate.MEGABITS_PER_SECOND,
+        suggested_display_precision=2,
+        state_class=SensorStateClass.MEASUREMENT,
+        value_fn=lambda d: d.starlink.downlink if d.starlink else None,
+    ),
+    RouterSensorDescription(
+        key="uplink",
+        translation_key="starlink_uplink",
+        device_class=SensorDeviceClass.DATA_RATE,
+        native_unit_of_measurement=UnitOfDataRate.BITS_PER_SECOND,
+        suggested_unit_of_measurement=UnitOfDataRate.MEGABITS_PER_SECOND,
+        suggested_display_precision=2,
+        state_class=SensorStateClass.MEASUREMENT,
+        value_fn=lambda d: d.starlink.uplink if d.starlink else None,
+    ),
+    RouterSensorDescription(
+        key="ping_latency",
+        translation_key="starlink_ping_latency",
+        device_class=SensorDeviceClass.DURATION,
+        native_unit_of_measurement=UnitOfTime.MILLISECONDS,
+        suggested_display_precision=0,
+        state_class=SensorStateClass.MEASUREMENT,
+        value_fn=lambda d: d.starlink.ping_latency if d.starlink else None,
+    ),
+    RouterSensorDescription(
+        key="ping_drop_rate",
+        translation_key="starlink_ping_drop_rate",
+        native_unit_of_measurement=PERCENTAGE,
+        suggested_display_precision=1,
+        state_class=SensorStateClass.MEASUREMENT,
+        value_fn=lambda d: _percent(d.starlink.ping_drop_rate) if d.starlink else None,
+    ),
+    RouterSensorDescription(
+        key="obstructed_share",
+        translation_key="starlink_obstructed_share",
+        native_unit_of_measurement=PERCENTAGE,
+        suggested_display_precision=2,
+        state_class=SensorStateClass.MEASUREMENT,
+        value_fn=lambda d: _percent(d.starlink.fraction_obstructed) if d.starlink else None,
+    ),
+    RouterSensorDescription(
+        key="alerts",
+        translation_key="starlink_alerts",
+        state_class=SensorStateClass.MEASUREMENT,
+        value_fn=lambda d: len(d.starlink.alerts) if d.starlink else None,
+        attrs_fn=lambda d: {"alerts": list(d.starlink.alerts)} if d.starlink else {},
+    ),
+    RouterSensorDescription(
+        key="azimuth",
+        translation_key="starlink_azimuth",
+        native_unit_of_measurement=DEGREE,
+        suggested_display_precision=0,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        value_fn=lambda d: _rounded(d.starlink.azimuth, 1) if d.starlink else None,
+    ),
+    RouterSensorDescription(
+        key="elevation",
+        translation_key="starlink_elevation",
+        native_unit_of_measurement=DEGREE,
+        suggested_display_precision=0,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        value_fn=lambda d: _rounded(d.starlink.elevation, 1) if d.starlink else None,
+    ),
+    RouterSensorDescription(
+        key="mobility_class",
+        translation_key="starlink_mobility_class",
+        entity_category=EntityCategory.DIAGNOSTIC,
+        entity_registry_enabled_default=False,
+        value_fn=lambda d: d.starlink.mobility_class if d.starlink else None,
+    ),
+)
+
+
 ROUTER_SENSORS: tuple[RouterSensorDescription, ...] = (
     RouterSensorDescription(
         key="uplink",
@@ -429,6 +514,18 @@ async def async_setup_entry(
     )
     if coordinator.vpn_host:
         async_add_entities([TeltonikaRouterSensor(coordinator, VPN_LATENCY_SENSOR)])
+    async_add_discovered(
+        entry,
+        async_add_entities,
+        lambda c: (
+            (
+                f"starlink_{description.key}",
+                lambda desc=description: TeltonikaStarlinkSensor(c, desc),
+            )
+            for description in STARLINK_SENSORS
+            if c.data.starlink is not None
+        ),
+    )
     async_add_discovered(
         entry,
         async_add_entities,
@@ -975,6 +1072,30 @@ class TeltonikaLastSmsSensor(TeltonikaEntity, SensorEntity):
 
 class TeltonikaRouterSensor(TeltonikaEntity, SensorEntity):
     """A sensor of the router."""
+
+    entity_description: RouterSensorDescription
+
+    def __init__(
+        self, coordinator: TeltonikaCoordinator, description: RouterSensorDescription
+    ) -> None:
+        super().__init__(coordinator, description.key)
+        self.entity_description = description
+
+    @property
+    def native_value(self) -> StateType:
+        """Return the sensor value."""
+        return self.entity_description.value_fn(self.coordinator.data)
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any] | None:
+        """Return extra attributes."""
+        if self.entity_description.attrs_fn is None:
+            return None
+        return self.entity_description.attrs_fn(self.coordinator.data) or None
+
+
+class TeltonikaStarlinkSensor(TeltonikaStarlinkEntity, SensorEntity):
+    """A sensor of the Starlink dish."""
 
     entity_description: RouterSensorDescription
 

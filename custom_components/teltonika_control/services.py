@@ -19,7 +19,14 @@ from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 
-from .const import DEFAULT_PORTAL_MINUTES, DOMAIN
+from .const import (
+    DEFAULT_PORTAL_MINUTES,
+    DOMAIN,
+    ORDER_TOKEN_STARLINK,
+    UPLINK_ETHERNET,
+    UPLINK_MOBILE,
+    UPLINK_WIFI,
+)
 from .coordinator import TeltonikaCoordinator
 from .models import PHONE_NUMBER_HINT, clean_phone_number
 
@@ -27,12 +34,33 @@ ATTR_DEVICE_ID = "device_id"
 
 SERVICE_PORTAL_MODE = "portal_mode"
 SERVICE_SET_PRIORITY = "set_priority"
+SERVICE_SET_UPLINK_ORDER = "set_uplink_order"
 SERVICE_SCAN_WIFI = "scan_wifi"
 SERVICE_JOIN_WIFI = "join_wifi"
 SERVICE_FORGET_WIFI = "forget_wifi"
 SERVICE_SEND_SMS = "send_sms"
 
 MAX_SMS_LENGTH = 1224
+
+
+ORDER_WORDS = {
+    ORDER_TOKEN_STARLINK: UPLINK_ETHERNET,
+    UPLINK_ETHERNET: UPLINK_ETHERNET,
+    UPLINK_WIFI: UPLINK_WIFI,
+    UPLINK_MOBILE: UPLINK_MOBILE,
+}
+
+
+def _uplink_order(value: Any) -> list[str]:
+    """Accept ["starlink", "wifi", "mobile"] or "starlink, wifi, mobile"."""
+    if isinstance(value, str):
+        value = [part for part in value.replace(",", " ").replace(">", " ").split() if part]
+    kinds = [ORDER_WORDS.get(str(word).strip().lower()) for word in cv.ensure_list(value)]
+    if not kinds or None in kinds:
+        raise vol.Invalid("Use starlink (or ethernet), wifi and mobile, best first")
+    if len(set(kinds)) != len(kinds):
+        raise vol.Invalid("Each uplink may appear only once")
+    return [kind for kind in kinds if kind is not None]
 
 
 def _phone_number(value: Any) -> str:
@@ -110,6 +138,13 @@ def async_register_services(hass: HomeAssistant) -> None:
         )
         return {"success": success}
 
+    async def set_uplink_order(call: ServiceCall) -> ServiceResponse:
+        coordinator = _coordinator(hass, call)
+        success = await coordinator.async_set_uplink_order(
+            call.data["order"], verify=call.data["verify"]
+        )
+        return {"success": success}
+
     async def scan_wifi(call: ServiceCall) -> ServiceResponse:
         coordinator = _coordinator(hass, call)
         networks = await coordinator.async_scan_wifi(call.data.get("radio"))
@@ -150,6 +185,13 @@ def async_register_services(hass: HomeAssistant) -> None:
             {
                 **BASE_SCHEMA,
                 vol.Required("wifi_first"): cv.boolean,
+                vol.Optional("verify", default=True): cv.boolean,
+            }
+        ),
+        SERVICE_SET_UPLINK_ORDER: vol.Schema(
+            {
+                **BASE_SCHEMA,
+                vol.Required("order"): _uplink_order,
                 vol.Optional("verify", default=True): cv.boolean,
             }
         ),
@@ -199,6 +241,13 @@ def async_register_services(hass: HomeAssistant) -> None:
         SERVICE_SET_PRIORITY,
         set_priority,
         schemas[SERVICE_SET_PRIORITY],
+        supports_response=SupportsResponse.OPTIONAL,
+    )
+    hass.services.async_register(
+        DOMAIN,
+        SERVICE_SET_UPLINK_ORDER,
+        set_uplink_order,
+        schemas[SERVICE_SET_UPLINK_ORDER],
         supports_response=SupportsResponse.OPTIONAL,
     )
     hass.services.async_register(

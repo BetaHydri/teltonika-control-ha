@@ -3,12 +3,20 @@
 from __future__ import annotations
 
 from functools import partial
+from itertools import permutations
 
 from homeassistant.components.select import SelectEntity
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-from .const import PRIORITY_MOBILE_FIRST, PRIORITY_WIFI_FIRST
+from .const import (
+    FAILOVER_MODE_ORDERED,
+    ORDER_KINDS,
+    ORDER_TOKEN_STARLINK,
+    PRIORITY_MOBILE_FIRST,
+    PRIORITY_WIFI_FIRST,
+    UPLINK_ETHERNET,
+)
 from .coordinator import TeltonikaConfigEntry, TeltonikaCoordinator
 from .entity import TeltonikaEntity, TeltonikaModemEntity, async_add_discovered
 
@@ -25,6 +33,15 @@ async def async_setup_entry(
     """Set up the selects."""
     coordinator = entry.runtime_data
     async_add_entities([TeltonikaPrioritySelect(coordinator)])
+    async_add_discovered(
+        entry,
+        async_add_entities,
+        lambda c: (
+            (("uplink_order", lambda: TeltonikaUplinkOrderSelect(c)),)
+            if c.data.uplink_order is not None and c.data.uplink_order.has_wired
+            else ()
+        ),
+    )
     async_add_discovered(
         entry,
         async_add_entities,
@@ -56,8 +73,15 @@ class TeltonikaPrioritySelect(TeltonikaEntity, SelectEntity):
 
     @property
     def available(self) -> bool:
-        """Return False if the router has no saved Wi-Fi network."""
-        return super().available and self.coordinator.data.wifi_first is not None
+        """Return False if the router has no saved Wi-Fi network.
+
+        Also False when a wired uplink such as Starlink is in the failover:
+        then the uplink order select puts all uplinks in order, and this one
+        would only move Wi-Fi against mobile data behind its back.
+        """
+        data = self.coordinator.data
+        ordered = data.uplink_order is not None and data.uplink_order.has_wired
+        return super().available and data.wifi_first is not None and not ordered
 
     @property
     def current_option(self) -> str | None:
@@ -70,6 +94,70 @@ class TeltonikaPrioritySelect(TeltonikaEntity, SelectEntity):
     async def async_select_option(self, option: str) -> None:
         """Change the priority."""
         await self.coordinator.async_set_wifi_priority(option == PRIORITY_WIFI_FIRST)
+
+
+def order_token(kind: str, starlink: bool) -> str:
+    """Return the word for an uplink kind in the options of the order select."""
+    if kind == UPLINK_ETHERNET and starlink:
+        return ORDER_TOKEN_STARLINK
+    return kind
+
+
+def order_kind(token: str) -> str:
+    """Return the uplink kind for a word of an option."""
+    return UPLINK_ETHERNET if token == ORDER_TOKEN_STARLINK else token
+
+
+def order_options(kinds: tuple[str, ...], starlink: bool) -> list[str]:
+    """Return every order of the given kinds as option, such as starlink_wifi_mobile."""
+    ranked = sorted(kinds, key=ORDER_KINDS.index)
+    return [
+        "_".join(order_token(kind, starlink) for kind in option)
+        for option in permutations(ranked)
+    ]
+
+
+class TeltonikaUplinkOrderSelect(TeltonikaEntity, SelectEntity):
+    """Puts the uplinks in order: which one the failover uses first, second, third."""
+
+    _attr_translation_key = "uplink_order"
+
+    def __init__(self, coordinator: TeltonikaCoordinator) -> None:
+        super().__init__(coordinator, "uplink_order")
+
+    @property
+    def _starlink(self) -> bool:
+        return self.coordinator.data.starlink is not None
+
+    @property
+    def options(self) -> list[str]:
+        """Return every order of the uplink kinds the router has."""
+        order = self.coordinator.data.uplink_order
+        return order_options(order.kinds, self._starlink) if order else []
+
+    @property
+    def available(self) -> bool:
+        """Return False without two kinds of uplink or in load balancing mode."""
+        order = self.coordinator.data.uplink_order
+        return (
+            super().available
+            and order is not None
+            and order.mode in (None, FAILOVER_MODE_ORDERED)
+        )
+
+    @property
+    def current_option(self) -> str | None:
+        """Return the current order."""
+        order = self.coordinator.data.uplink_order
+        if order is None:
+            return None
+        return "_".join(order_token(kind, self._starlink) for kind in order.kinds)
+
+    async def async_select_option(self, option: str) -> None:
+        """Change the order."""
+        await self.coordinator.async_set_uplink_order(
+            [order_kind(token) for token in option.split("_")]
+        )
 
 
 class TeltonikaSimSelect(TeltonikaModemEntity, SelectEntity):

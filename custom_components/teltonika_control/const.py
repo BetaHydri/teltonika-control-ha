@@ -128,6 +128,16 @@ UPLINK_ETHERNET = "ethernet"
 UPLINK_OTHER = "other"
 UPLINK_KINDS = [UPLINK_WIFI, UPLINK_MOBILE, UPLINK_ETHERNET, UPLINK_OTHER]
 
+# Uplink order: the kinds that can be put in order, and the word used for each
+# in the options of the order select. A wired uplink is called "starlink" when
+# the router reports a Starlink dish, else "ethernet".
+ORDER_KINDS = (UPLINK_ETHERNET, UPLINK_WIFI, UPLINK_MOBILE)
+ORDER_TOKEN_STARLINK = "starlink"
+# Failover mode in which the members of the policy are used one after the
+# other by their metric (the other mode, "balance", shares the traffic).
+FAILOVER_MODE_ORDERED = "mwan"
+STARLINK_ACTIONS = ("stow", "unstow", "reboot")
+
 PORTAL_IDLE = "idle"
 PORTAL_NO_WIFI = "no_wifi"
 PORTAL_WAITING = "waiting"

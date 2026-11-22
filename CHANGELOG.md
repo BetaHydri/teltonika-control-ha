@@ -8,6 +8,42 @@ and this project adheres to
 
 ## [Unreleased]
 
+## [0.21.0] - 2026-11-22
+
+### Added
+
+- **Uplink order with a wired uplink such as Starlink.** When an enabled
+  `wired` interface is in the failover, a select **Uplink order** puts all
+  uplink kinds in order, for example *Starlink → Wi-Fi → Mobile*. It writes
+  the metric of each network interface and of its member in the failover
+  policy in use (`mwan`), as the router's failover page does, numbered 1, 2, 3
+  and so on; interfaces of one kind keep their order among each other. In the
+  load balancing mode the select is unavailable. A service `set_uplink_order`
+  does the same for automations and, with `verify`, brings the old order back
+  when there is no internet after 25 seconds.
+- **Starlink dish.** If the router answers `/starlink/status` (RutOS 7.24 and
+  newer), a device **Starlink** below the router gets sensors for download,
+  upload, ping latency, ping drop rate, obstructed share, active alerts,
+  azimuth and elevation, binary sensors **Online** (failover check of the
+  wired uplink), **In use**, **Obstructed now**, **Alert** (any alert except
+  heating) and **Heating**, and buttons **Stow**, **Unstow** and **Restart**.
+- Probe tool: the failover mode, members and policies, the interface
+  metrics and the Starlink status; latitude, longitude and altitude are
+  hidden.
+
+### Changed
+
+- The **Uplink priority** select (Wi-Fi or mobile first) is unavailable while
+  the uplink order select exists, because it moves only the Wi-Fi metric and
+  would change the order behind its back.
+- The failover mode, members and policies and the Starlink status are read
+  only on routers with a wired uplink in the failover; other routers see no
+  new requests.
+
+### Fixed
+
+- Probe tool: `pop_ping_latency` was hidden because "ping" contains "pin".
+
 ## [0.20.1] - 2026-11-20
 
 ### Fixed

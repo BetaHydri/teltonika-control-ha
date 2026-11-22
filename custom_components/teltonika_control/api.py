@@ -339,6 +339,39 @@ class TeltonikaClient:
         """Return the failover interfaces with their name and type."""
         return await self._async_list("/failover/interfaces/config")
 
+    async def async_failover_mode(self) -> list[dict[str, Any]]:
+        """Return the failover mode ("mwan" in order, "balance" shared)."""
+        return await self._async_list("/failover/mode/config")
+
+    async def async_failover_members(self) -> list[dict[str, Any]]:
+        """Return the failover members: interface, metric and weight."""
+        return await self._async_list("/failover/members/config")
+
+    async def async_failover_policies(self) -> list[dict[str, Any]]:
+        """Return the failover policies and the members each one uses."""
+        return await self._async_list("/failover/policies/config")
+
+    async def async_set_failover_member_metric(self, member_id: str, metric: str) -> None:
+        """Set the metric of a failover member: lower is used first."""
+        await self.async_request(
+            "PUT",
+            f"/failover/members/config/{quote(member_id, safe='')}",
+            json={"data": {"metric": str(metric)}},
+        )
+
+    async def async_starlink_status(self) -> dict[str, Any]:
+        """Return the state of the Starlink dish behind the router."""
+        data = await self.async_request("GET", "/starlink/status")
+        return data if isinstance(data, dict) else {}
+
+    async def async_starlink_action(self, action: str) -> None:
+        """Stow, unstow or reboot the Starlink dish."""
+        await self.async_request(
+            "POST",
+            f"/starlink/actions/{quote(action, safe='')}",
+            timeout=ACTION_TIMEOUT,
+        )
+
     async def async_data_limit_status(self) -> list[dict[str, Any]]:
         """Return the used data and the limit of each mobile interface."""
         return await self._async_list("/data_limit/status")
