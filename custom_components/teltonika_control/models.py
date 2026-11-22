@@ -945,12 +945,19 @@ def vpn_status_connected(text: Any) -> bool | None:
 
     The wording differs per VPN type, so it is matched by words: "Running",
     "Connected" and "Established" are up, "Stopped", "Disconnected" and
-    "NeedsLogin" are down, "Connecting" says nothing yet.
+    "NeedsLogin" are down, "Connecting" says nothing yet. A RUTC50 with RutOS
+    7.24 reports Tailscale as a number instead: "1" while it is up (with its
+    Tailscale addresses and no login URL), so "1" is up and "0" is down; other
+    numbers say nothing.
     """
     if isinstance(text, bool):
         return text
+    if isinstance(text, int):
+        text = str(text)
     if not isinstance(text, str):
         return None
+    if text.strip() in ("0", "1"):
+        return text.strip() == "1"
     words = set(_WORD.findall(text.lower()))
     if words & _VPN_DOWN_WORDS:
         return False

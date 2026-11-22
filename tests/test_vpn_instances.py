@@ -63,6 +63,26 @@ def test_status_text_is_read_by_words(text: Any, expected: bool | None) -> None:
     assert vpn_status_connected(text) is expected
 
 
+# A RUTC50 with RutOS 7.24: the status is a number, with the Tailscale
+# addresses and an empty login URL. Addresses made up.
+TAILSCALE_RUTOS_724 = {
+    "config": [{"id": "tailscale", "enabled": "1", "auth_type": "key"}],
+    "status": [{"ip": ["100.64.0.7", "fd7a::7"], "message": [], "status": "1", "url": ""}],
+}
+
+
+@pytest.mark.parametrize(
+    ("status", "connected"),
+    [("1", True), ("0", False), (1, True), ("2", None), ("Running", True)],
+)
+def test_tailscale_numeric_status(status: Any, connected: bool | None) -> None:
+    rows = [{**TAILSCALE_RUTOS_724["status"][0], "status": status}]
+    (instance,) = derive_vpn_instances(
+        "tailscale", "Tailscale", "enabled", TAILSCALE_RUTOS_724["config"], rows
+    )
+    assert instance.connected is connected
+
+
 def test_tailscale_status_without_id_is_paired_with_its_configuration() -> None:
     (instance,) = derive_vpn_instances(
         "tailscale", "Tailscale", "enabled", TAILSCALE["config"], TAILSCALE["status"]

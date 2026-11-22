@@ -8,6 +8,16 @@ and this project adheres to
 
 ## [Unreleased]
 
+## [0.22.1] - 2026-11-22
+
+### Fixed
+
+- **Tailscale connected stayed unknown on RutOS 7.24.** A RUTC50 with RutOS
+  7.24 reports the Tailscale status as a number (`"1"` while it is up, with its
+  Tailscale addresses and no login URL) instead of a word such as `Running`.
+  The status `1` now counts as connected and `0` as not connected; other
+  numbers still leave the state unknown.
+
 ## [0.22.0] - 2026-11-22
 
 ### Added
