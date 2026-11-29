@@ -13,6 +13,14 @@ und dieses Projekt hält sich an
 
 ### Hinzugefügt
 
+- **WLAN-Clients je Access Point.** Ein Sensor **WLAN-Clients** für jeden
+  eigenen Access Point des Routers zählt die verbundenen Geräte. Das Attribut
+  `clients` listet sie mit MAC-Adresse, Name und IP-Adresse (aus den
+  DHCP-Leases), Signal und den Sekunden seit dem letzten Lebenszeichen auf und
+  bleibt aus der Datenbank. Die Zahl ist unbekannt, solange der Router keinen
+  WLAN-Status liefert. Das Beispiel-Dashboard hat eine Pill **Geräte im WLAN**
+  mit der Zahl je Band. Im Forum gewünscht.
+
 - **Dashboards mit deutschen Entitäts-IDs.** `dashboards/teltonika-control.de.yaml`,
   `teltonika-firewall.de.yaml` und `teltonika-sms.de.yaml` haben denselben
   Inhalt wie die englischen Dateien, mit den Endungen der Entitäts-IDs einer

@@ -12,6 +12,14 @@ and this project adheres to
 
 ### Added
 
+- **Wi-Fi clients per access point.** A **Wi-Fi clients** sensor for each of
+  the router's own access points counts the devices connected to it. The
+  attribute `clients` lists them with MAC address, name and IP address (from
+  the DHCP leases), signal and the seconds since the router last heard from the
+  device; it stays out of the database. The count is unknown while the router
+  lists no Wi-Fi status. The sample dashboard has a **Devices on the Wi-Fi**
+  pill with the count per band. Requested in the forum.
+
 - **Dashboards with German entity IDs.** `dashboards/teltonika-control.de.yaml`,
   `teltonika-firewall.de.yaml` and `teltonika-sms.de.yaml` have the same
   content as the English files, with the entity ID endings of a Home Assistant

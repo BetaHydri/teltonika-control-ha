@@ -84,7 +84,9 @@ def test_normalize_mac(value: Any, expected: str | None) -> None:
 def test_associated_devices_come_from_the_access_points() -> None:
     found = derive_associated(WIRELESS_CONFIG, WIRELESS_STATUS, WIRELESS_DEVICES)
 
-    assert found == {PHONE: AssociatedDevice(PHONE, "MyRouter", "2.4 GHz")}
+    assert found == {
+        PHONE: AssociatedDevice(PHONE, "MyRouter", "2.4 GHz", config_id="default_radio0")
+    }
 
 
 def test_the_idle_time_of_a_device_is_read_in_seconds() -> None:

@@ -101,7 +101,9 @@ anzugeben, welche Router unterstützt werden.
   Person in Home Assistant. Siehe
   [Anwesenheit](#presence-who-is-on-the-wi-fi).
 - **Das eigene WLAN des Routers**: ein Schalter für jeden Access Point, der den
-  echten Zustand zeigt, auch wenn du ihn in der Router-Weboberfläche änderst.
+  echten Zustand zeigt, auch wenn du ihn in der Router-Weboberfläche änderst,
+  und ein Sensor **WLAN-Clients**, der die verbundenen Geräte zählt und sie
+  (MAC-Adresse, Name, IP-Adresse, Signal) in einem Attribut auflistet.
 - **VPN**: ein Sensor **VPN erreichbar** für jeden Site-to-Site-Tunnel sowie
   Status, Schalter und eine Schaltfläche **neu verbinden** für jede
   WireGuard-Instanz und, auf echter Hardware ungetestet, für Tailscale,
@@ -413,6 +415,7 @@ Ablauf zur erneuten Anmeldung automatisch.
 | VPN erreichbar | Binärsensor | Nur mit einem Host für die VPN-Prüfung, siehe [VPN-Prüfung](#vpn-check) |
 | VPN-Latenz | Sensor | Verbindungszeit zum Host der VPN-Prüfung in ms. Diagnose, nur mit einem Host für die VPN-Prüfung |
 | Access Point *Name* | Schalter | Das eigene WLAN des Routers, echter Zustand |
+| WLAN-Clients *Name* | Sensor | Anzahl der Geräte an diesem Access Point. Das Attribut `clients` listet sie auf (`mac`, `hostname`, `ip`, `signal`, `inactive_seconds`) und bleibt aus der Datenbank. Unbekannt, solange der Router keinen WLAN-Status liefert |
 | Uplink-Priorität | Auswahl | WLAN zuerst oder Mobilfunk zuerst |
 | WLAN neu verbinden | Schaltfläche | Verbindet alle gespeicherten Netzwerke neu |
 | WLANs suchen | Schaltfläche | Sucht mit allen Radios, siehe [WLAN-Netzwerke verwalten](#managing-wi-fi-networks) |

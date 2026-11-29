@@ -156,6 +156,7 @@
       "tunnel_received": { "name": "WireGuard {name} empfangen" },
       "tunnel_sent": { "name": "WireGuard {name} gesendet" },
       "failover": { "name": "Failover {name}" },
+      "access_point_clients": { "name": "WLAN-Clients {name}" },
       "data_limit_used": { "name": "Datenverbrauch {name}" },
       "data_limit": { "name": "Datenlimit {name}" },
       "data_limit_percent": { "name": "Datenlimit genutzt {name}" },
