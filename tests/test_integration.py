@@ -308,6 +308,7 @@ async def test_unload_removes_the_entry_cleanly(
     await hass.async_block_till_done()
 
     assert entry.state is ConfigEntryState.NOT_LOADED
+    assert len(requests(aioclient_mock, "POST", "/logout")) == 1
 
 
 MULTI_AP_RADIO = {

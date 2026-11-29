@@ -165,12 +165,40 @@ class TeltonikaClient:
         self._token = token
         self._token_expires_at = time.monotonic() + lifetime - TOKEN_SAFETY_MARGIN
 
+    async def async_logout(self) -> None:
+        """Close the session on the router, best effort.
+
+        RutOS keeps every login as a session until it expires and some
+        firmware versions renew all of them, which makes the session daemon
+        grow until the router runs out of memory. Closing a session as soon as
+        it is not needed avoids that.
+        """
+        token, self._token = self._token, None
+        if token:
+            await self._async_close_session(token)
+
+    async def _async_close_session(self, token: str) -> None:
+        try:
+            async with self._session.post(
+                f"{self._base_url}/logout",
+                headers={"Authorization": f"Bearer {token}"},
+                timeout=REQUEST_TIMEOUT,
+            ) as response:
+                _LOGGER.debug("Logout answered HTTP %s", response.status)
+        except (aiohttp.ClientError, TimeoutError) as err:
+            _LOGGER.debug("Logout failed: %s", _describe_error(err))
+
     async def _async_ensure_token(self) -> str:
         if self._token and time.monotonic() < self._token_expires_at:
             return self._token
         async with self._login_lock:
             if not self._token or time.monotonic() >= self._token_expires_at:
+                # The old token is still valid during the safety margin, so
+                # the router can drop its session once the new login worked.
+                old_token = self._token
                 await self.async_login()
+                if old_token:
+                    await self._async_close_session(old_token)
         assert self._token is not None
         return self._token
 
@@ -216,7 +244,9 @@ class TeltonikaClient:
         message, code = _first_error(body)
         self._log_answer(method, path, json, status, started, body, message, code)
         if status == 401 or code == ERROR_CODE_UNAUTHORIZED:
-            self._token = None
+            # A parallel request may already have logged in again.
+            if self._token == token:
+                self._token = None
             if _retry:
                 return await self.async_request(
                     method,

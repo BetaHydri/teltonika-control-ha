@@ -11,6 +11,26 @@ und dieses Projekt hält sich an
 
 ## [Unreleased]
 
+## [0.23.3] - 2026-11-29
+
+### Behoben
+
+- **Die Integration hinterlässt keine Sitzungen mehr auf dem Router.** RutOS
+  behält jede Anmeldung als Sitzung, bis sie abläuft, und manche
+  Firmware-Versionen verlängern alle Sitzungen. Der Session-Daemon wächst dann,
+  bis einem kleinen Router der Speicher ausgeht und er neu startet (gemeldet mit
+  einem RUT901 auf 07.24.8; die `teltonika`-Integration von Home Assistant ist
+  ebenfalls betroffen). Das Token gilt 299 s, also meldet sich die Integration
+  etwa alle fünf Minuten neu an. Teltonika Control schließt eine Sitzung jetzt
+  mit `POST /logout`, wenn es das Token ersetzt, wenn der Eintrag entladen oder
+  neu geladen wird (auch nach einer Änderung der Optionen), wenn die
+  Einrichtung scheitert und nach der Prüfung im Einrichtungsdialog. Ein
+  abgelehntes Token einer parallelen Anfrage verwirft kein frisches Token mehr,
+  was eine weitere Sitzung zurückgelassen hätte. Das Abmelden geschieht nach
+  bestem Können: Schlägt es fehl, bleibt alles andere unberührt. Eine Firmware,
+  die das Verlängern behebt (Teltonika plant das für 07.26), ist weiterhin die
+  eigentliche Lösung.
+
 ## [0.23.2] - 2026-11-23
 
 ### Hinzugefügt

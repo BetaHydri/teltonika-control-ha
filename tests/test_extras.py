@@ -378,6 +378,7 @@ def mock_other_address(aioclient_mock: Any, serial: str = SERIAL) -> None:
         f"https://{NEW_HOST}/api/login",
         json={"success": True, "data": {"token": "tok", "expires": 299}},
     )
+    aioclient_mock.post(f"https://{NEW_HOST}/api/logout", json={"success": True})
     aioclient_mock.get(
         f"https://{NEW_HOST}/api/system/device/status",
         json={"success": True, "data": status},
@@ -482,6 +483,7 @@ def mock_plain_http(aioclient_mock: Any, *, login_ok: bool = True) -> None:
             f"{base}/login",
             json={"success": True, "data": {"token": "tok", "expires": 299}},
         )
+        aioclient_mock.post(f"{base}/logout", json={"success": True})
         aioclient_mock.get(
             f"{base}/system/device/status",
             json={"success": True, "data": DEVICE_STATUS},

@@ -44,13 +44,18 @@ async def async_setup_entry(hass: HomeAssistant, entry: TeltonikaConfigEntry) ->
         router = RouterInfo.from_device_status(
             client.host, await client.async_device_status()
         )
+        coordinator = TeltonikaCoordinator(hass, entry, client, router)
+        await coordinator.async_config_entry_first_refresh()
     except TeltonikaAuthError as err:
+        await client.async_logout()
         raise ConfigEntryAuthFailed(str(err)) from err
     except TeltonikaError as err:
+        await client.async_logout()
         raise ConfigEntryNotReady(str(err)) from err
+    except (ConfigEntryNotReady, ConfigEntryAuthFailed):
+        await client.async_logout()
+        raise
 
-    coordinator = TeltonikaCoordinator(hass, entry, client, router)
-    await coordinator.async_config_entry_first_refresh()
     entry.runtime_data = coordinator
 
     dr.async_get(hass).async_get_or_create(
@@ -70,5 +75,8 @@ async def _async_reload_on_options(
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: TeltonikaConfigEntry) -> bool:
-    """Unload a router."""
-    return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+    """Unload a router and close its session on the router."""
+    unloaded = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+    if unloaded:
+        await entry.runtime_data.client.async_logout()
+    return unloaded

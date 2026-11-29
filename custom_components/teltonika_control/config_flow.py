@@ -116,8 +116,11 @@ async def async_validate(
 ) -> RouterInfo:
     """Log in and read the router identity."""
     client = build_client(hass, data)
-    await client.async_login()
-    status = await client.async_device_status()
+    try:
+        await client.async_login()
+        status = await client.async_device_status()
+    finally:
+        await client.async_logout()
     return RouterInfo.from_device_status(client.host, status)
 
 

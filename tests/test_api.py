@@ -82,6 +82,47 @@ async def test_rejected_token_triggers_one_relogin_then_auth_error(
     assert len(calls(aioclient_mock, "GET", "/modems/status")) == 2
 
 
+async def test_relogin_closes_the_old_session(
+    hass: HomeAssistant, aioclient_mock: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    aioclient_mock.post(f"{BASE}/login", json=LOGIN_OK)
+    aioclient_mock.post(f"{BASE}/logout", json={"success": True})
+    aioclient_mock.get(f"{BASE}/modems/status", json={"success": True, "data": []})
+    clock = [1000.0]
+    monkeypatch.setattr(
+        "custom_components.teltonika_control.api.time.monotonic", lambda: clock[0]
+    )
+    client = make_client(hass)
+
+    await client.async_modems_status()
+    assert calls(aioclient_mock, "POST", "/logout") == []
+
+    clock[0] += 290
+    await client.async_modems_status()
+
+    assert len(calls(aioclient_mock, "POST", "/login")) == 2
+    logouts = calls(aioclient_mock, "POST", "/logout")
+    assert len(logouts) == 1
+    assert logouts[0][3]["Authorization"] == "Bearer tok"
+
+
+async def test_logout_closes_the_session_and_never_raises(
+    hass: HomeAssistant, aioclient_mock: Any
+) -> None:
+    aioclient_mock.post(f"{BASE}/login", json=LOGIN_OK)
+    aioclient_mock.post(f"{BASE}/logout", exc=aiohttp.ClientError("down"))
+    client = make_client(hass)
+
+    await client.async_logout()
+    assert calls(aioclient_mock, "POST", "/logout") == []
+
+    await client.async_login()
+    await client.async_logout()
+    await client.async_logout()
+
+    assert len(calls(aioclient_mock, "POST", "/logout")) == 1
+
+
 async def test_wrong_password_raises_auth_error(
     hass: HomeAssistant, aioclient_mock: Any
 ) -> None:

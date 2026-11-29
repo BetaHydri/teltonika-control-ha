@@ -10,6 +10,24 @@ and this project adheres to
 
 ## [Unreleased]
 
+## [0.23.3] - 2026-11-29
+
+### Fixed
+
+- **The integration no longer leaves sessions behind on the router.** RutOS
+  keeps every login as a session until it expires, and some firmware versions
+  renew all of them, so the session daemon grows until a small router runs out
+  of memory and restarts (reported with a RUT901 on 07.24.8; the Home Assistant
+  `teltonika` integration is affected too). The token lasts 299 s, so every
+  router gets a new login about every five minutes. Teltonika Control now
+  closes a session with `POST /logout` when it replaces the token, when the
+  entry is unloaded or reloaded (including a change of the options), when the
+  setup fails and after the check in the setup dialog. A rejected token of a
+  parallel request no longer throws away a fresh one, which would have left
+  another session behind. The logout is best effort: if it fails, nothing
+  else is affected. A firmware that fixes the renewal (Teltonika plans this for
+  07.26) is still the real cure.
+
 ## [0.23.2] - 2026-11-23
 
 ### Added

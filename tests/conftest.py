@@ -110,6 +110,9 @@ def mock_router(
         f"{BASE}/login",
         json={"success": True, "data": {"token": "tok", "expires": 299}},
     )
+    aioclient_mock.post(
+        f"{BASE}/logout", json={"success": True, "data": {"response": "Logout successful"}}
+    )
     for enabled, path, body in (
         (usage, "/system/device/usage/status", data["usage"]),
         (dhcp, "/dhcp/leases/ipv4/status", data["dhcp"]),
