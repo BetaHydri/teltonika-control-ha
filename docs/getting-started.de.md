@@ -157,7 +157,8 @@ das Router-Gerät. Du solltest Folgendes sehen:
   Netznamen, das Signal, das Band und die Verbindungsgeschwindigkeit, dazu die
   Binärsensoren WLAN verbunden, Internet und Hotspot-Anmeldung nötig.
 - Die Auswahl **Uplink-Priorität**, die Schaltflächen **WLAN neu verbinden**
-  und **Router neu starten**, je einen Schalter für jeden Access Point und die
+  und **Router neu starten**, je einen Schalter und einen Sensor
+  **WLAN-Clients** (Zahl der verbundenen Geräte) für jeden Access Point und die
   Entitäten zur Verwaltung von WLAN-Netzen (Suche, gefundene Netze, Passwort,
   Hinzufügen, gespeicherte Netze, Entfernen, letzte Aktion).
 - Sensoren für den Router-Zustand: **Betriebszeit**, **CPU-Last**,

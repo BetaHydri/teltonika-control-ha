@@ -133,7 +133,8 @@ the router device. You should see:
   name, signal, band and link speed, plus the binary sensors Wi-Fi connected,
   internet and hotspot login required.
 - The **Uplink priority** select, the **Reconnect Wi-Fi** and **Reboot
-  router** buttons, one switch for each access point and the entities to
+  router** buttons, one switch and one **Wi-Fi clients** sensor (number of
+  connected devices) for each access point and the entities to
   manage Wi-Fi networks (scan, found networks, password, add, saved networks,
   remove, last action).
 - Router health sensors: **Uptime**, **CPU load**, **Memory usage** and
