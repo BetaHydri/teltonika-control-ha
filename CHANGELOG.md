@@ -10,6 +10,8 @@ and this project adheres to
 
 ## [Unreleased]
 
+## [0.24.0] - 2026-11-29
+
 ### Added
 
 - **Wi-Fi clients per access point.** A **Wi-Fi clients** sensor for each of

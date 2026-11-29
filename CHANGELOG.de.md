@@ -11,6 +11,8 @@ und dieses Projekt hält sich an
 
 ## [Unreleased]
 
+## [0.24.0] - 2026-11-29
+
 ### Hinzugefügt
 
 - **WLAN-Clients je Access Point.** Ein Sensor **WLAN-Clients** für jeden
