@@ -254,8 +254,9 @@ list. Fix that entity and save again.
   of the Multi AP list) and press **Connect** to make the router try it now
   (a Multi AP entry moves to the top of the list), or **Remove**. The last
   Multi AP entry cannot be removed. Below it, the router's own Wi-Fi has a
-  switch per band and a **Devices on the Wi-Fi** pill with the number of
-  connected devices per band.
+  switch per band, a **Devices on the Wi-Fi** pill with the number of
+  connected devices per band and a list of the devices (name or MAC address,
+  IP address, signal).
 - **GPS**: a map with the router's position plus speed, altitude, satellites
   and accuracy, on routers with GPS.
 

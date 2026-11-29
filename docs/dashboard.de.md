@@ -274,8 +274,9 @@ deiner Liste. Korrigiere diese Entität und speichere erneut.
   einen Eintrag der Multi-AP-Liste) und drücke **Verbinden**, damit der Router
   es jetzt versucht (ein Multi-AP-Eintrag rückt an den Anfang der Liste), oder
   **Entfernen**. Der letzte Multi-AP-Eintrag lässt sich nicht entfernen. Darunter
-  hat das Router-eigene WLAN einen Switch je Band und eine Pill **Geräte im
-  WLAN** mit der Zahl der verbundenen Geräte je Band.
+  hat das Router-eigene WLAN einen Switch je Band, eine Pill **Geräte im
+  WLAN** mit der Zahl der verbundenen Geräte je Band und eine Liste der Geräte
+  (Name oder MAC-Adresse, IP-Adresse, Signal).
 - **GPS**: eine Karte mit der Position des Routers sowie Geschwindigkeit, Höhe,
   Satelliten und Genauigkeit, bei Routern mit GPS.
 

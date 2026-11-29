@@ -10,6 +10,14 @@ and this project adheres to
 
 ## [Unreleased]
 
+### Added
+
+- **The sample dashboard lists the devices on the Wi-Fi.** Below the **Devices
+  on the Wi-Fi** pill, a card shows each connected device with its name (or MAC
+  address), IP address and signal, read from the `clients` attribute of the
+  Wi-Fi clients sensors. Add one more entity to the list in the card for every
+  further access point.
+
 ## [0.24.0] - 2026-11-29
 
 ### Added

@@ -1706,6 +1706,22 @@ views:
                   show_name: true
                   show_state: true
                   state_background: false
+          - type: markdown
+            content: |-
+              {% set ns = namespace(count=0) %}
+              {% for entity in ['sensor.my_router_wlan_clients_my_wifi_2_4_ghz', 'sensor.my_router_wlan_clients_my_wifi_5_ghz'] %}
+              {% set clients = state_attr(entity, 'clients') or [] %}
+              {% if clients %}
+              {% set ns.count = ns.count + clients | length %}
+              **{{ state_attr(entity, 'friendly_name') }}**
+              {% for c in clients %}
+              - {{ c.hostname or c.mac }} · {{ c.ip or '-' }}{% if c.signal is not none %} · {{ c.signal | int }} dBm{% endif %}
+              {% endfor %}
+              {% endif %}
+              {% endfor %}
+              {% if ns.count == 0 %}
+              No devices on the Wi-Fi.
+              {% endif %}
       - type: grid
         cards:
           - type: heading

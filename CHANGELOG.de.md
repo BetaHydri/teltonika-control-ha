@@ -11,6 +11,14 @@ und dieses Projekt hält sich an
 
 ## [Unreleased]
 
+### Hinzugefügt
+
+- **Das Beispiel-Dashboard listet die Geräte im WLAN auf.** Unter der Pill
+  **Geräte im WLAN** zeigt eine Karte jedes verbundene Gerät mit Name (oder
+  MAC-Adresse), IP-Adresse und Signal, gelesen aus dem Attribut `clients` der
+  Sensoren WLAN-Clients. Für jeden weiteren Access Point trägst du eine
+  Entität mehr in die Liste der Karte ein.
+
 ## [0.24.0] - 2026-11-29
 
 ### Hinzugefügt
