@@ -16,6 +16,7 @@ Die Regeln dahinter stehen auf der Seite
 - [WLAN verloren](#wi-fi-lost)
 - [Uplink gewechselt](#uplink-changed)
 - [Jemand kommt im Camper an oder verlässt ihn](#somebody-arrives-in-or-leaves-the-camper)
+- [Jemand nutzt das Gäste-WLAN](#somebody-uses-the-guest-wi-fi)
 - [Zurück auf Mobilfunk, wenn das WLAN kein Internet hat](#back-to-mobile-data-when-the-wi-fi-has-no-internet)
 - [VPN nach Hause ist unterbrochen](#vpn-to-home-is-down)
 - [WireGuard-Tunnel neu starten](#restart-the-wireguard-tunnel)
@@ -181,6 +182,43 @@ automation:
 
 Die Tracker der Integration, zum Beispiel `device_tracker.laptop_router`,
 lassen sich auch direkt in einer Bedingung oder einem Trigger verwenden.
+
+<a id="somebody-uses-the-guest-wi-fi"></a>
+
+## Jemand nutzt das Gäste-WLAN
+
+Jeder Access Point des Routers hat einen Sensor **WLAN-Clients** mit der Zahl
+der verbundenen Geräte. Die Automatisierung meldet sich, wenn das erste Gerät im
+Gäste-WLAN ankommt, und nennt die Geräte (den DHCP-Namen, oder die
+MAC-Adresse, wenn der Router keinen kennt). Ersetze `my_guest` durch den Namen
+deines WLANs, wie er in der Entitäts-ID steht. Es gibt einen Sensor je Band,
+also je einen Eintrag im Trigger (`..._my_guest_2_4_ghz` und
+`..._my_guest_5_ghz`). Auf einem deutschen Home Assistant heißen die Sensoren
+`sensor.my_router_wlan_clients_...`:
+
+```yaml
+automation:
+  - alias: "Router: jemand ist im Gäste-WLAN"
+    triggers:
+      - trigger: numeric_state
+        entity_id:
+          - sensor.my_router_wlan_clients_my_guest_2_4_ghz
+          - sensor.my_router_wlan_clients_my_guest_5_ghz
+        above: 0
+    actions:
+      - action: notify.mobile_app_my_phone
+        data:
+          message: >-
+            {{ trigger.to_state.state }} Gerät(e) im Gäste-WLAN:
+            {% for c in trigger.to_state.attributes.clients -%}
+            {{ c.hostname or c.mac }}{{ ", " if not loop.last else "" }}
+            {%- endfor %}
+```
+
+Der Trigger löst aus, wenn die Zahl von 0 auf 1 oder mehr steigt, nicht für
+jedes weitere Gerät. Wie lange ein Gerät still war, zeigt `inactive_seconds` in
+derselben Liste. Die Liste bleibt aus der Datenbank, sie steht also nur im
+Zustand, den der Trigger sieht, nicht im Verlauf.
 
 <a id="back-to-mobile-data-when-the-wi-fi-has-no-internet"></a>
 

@@ -14,6 +14,7 @@ The rules behind them are on the [best practices](best-practices.md) page.
 - [Wi-Fi lost](#wi-fi-lost)
 - [Uplink changed](#uplink-changed)
 - [Somebody arrives in or leaves the camper](#somebody-arrives-in-or-leaves-the-camper)
+- [Somebody uses the guest Wi-Fi](#somebody-uses-the-guest-wi-fi)
 - [Back to mobile data when the Wi-Fi has no internet](#back-to-mobile-data-when-the-wi-fi-has-no-internet)
 - [VPN to home is down](#vpn-to-home-is-down)
 - [Restart the WireGuard tunnel](#restart-the-wireguard-tunnel)
@@ -164,6 +165,39 @@ automation:
 
 The trackers of the integration, `device_tracker.laptop_router` for example,
 can also be used directly in a condition or a trigger.
+
+## Somebody uses the guest Wi-Fi
+
+Each access point of the router has a **Wi-Fi clients** sensor with the number
+of connected devices. This sends a message when the first device joins the
+guest Wi-Fi and names the devices (the DHCP name, or the MAC address when the
+router knows none). Replace `my_guest` with the name of your Wi-Fi as it
+appears in the entity ID; there is one sensor per band, so use one trigger entry
+for each (`..._my_guest_2_4_ghz` and `..._my_guest_5_ghz`):
+
+```yaml
+automation:
+  - alias: "Router: somebody is on the guest Wi-Fi"
+    triggers:
+      - trigger: numeric_state
+        entity_id:
+          - sensor.my_router_wi_fi_clients_my_guest_2_4_ghz
+          - sensor.my_router_wi_fi_clients_my_guest_5_ghz
+        above: 0
+    actions:
+      - action: notify.mobile_app_my_phone
+        data:
+          message: >-
+            {{ trigger.to_state.state }} device(s) on the guest Wi-Fi:
+            {% for c in trigger.to_state.attributes.clients -%}
+            {{ c.hostname or c.mac }}{{ ", " if not loop.last else "" }}
+            {%- endfor %}
+```
+
+The trigger fires when the count rises from 0 to 1 or more, not for every
+further device. To see how long a device was quiet, use `inactive_seconds` in
+the same list. The list stays out of the database, so it is only in the state
+the trigger sees, not in the history.
 
 ## Back to mobile data when the Wi-Fi has no internet
 
