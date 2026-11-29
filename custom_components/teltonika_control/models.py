@@ -553,6 +553,8 @@ class AssociatedDevice:
     inactive: float | None = None
     # Signal strength in dBm as the access point measures it.
     signal: float | None = None
+    # The access point (wireless config id) the device is connected to.
+    config_id: str | None = None
 
 
 def derive_associated(
@@ -588,6 +590,7 @@ def derive_associated(
                 band=radio_band(radio, devices) or row_band,
                 inactive=inactive_ms / 1000 if inactive_ms is not None else None,
                 signal=signal,
+                config_id=str(row.get("id")),
             )
     return found
 

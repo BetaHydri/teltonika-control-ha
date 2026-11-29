@@ -39,6 +39,8 @@ from .entity import (
     async_add_discovered,
 )
 from .models import (
+    AccessPoint,
+    AssociatedDevice,
     DataLimit,
     DataUsage,
     FailoverInterface,
@@ -556,6 +558,17 @@ async def async_setup_entry(
         async_add_entities,
         lambda c: (
             (
+                f"ap_clients_{ap.config_id}",
+                lambda cid=ap.config_id: TeltonikaAccessPointClientsSensor(c, cid),
+            )
+            for ap in c.data.access_points
+        ),
+    )
+    async_add_discovered(
+        entry,
+        async_add_entities,
+        lambda c: (
+            (
                 f"failover_{interface.interface_id}",
                 lambda i=interface.interface_id: TeltonikaFailoverSensor(c, i),
             )
@@ -762,6 +775,77 @@ class TeltonikaDataLimitSensor(TeltonikaEntity, SensorEntity):
         """Return the value."""
         limit = self.limit
         return self.entity_description.value_fn(limit) if limit else None
+
+
+class TeltonikaAccessPointClientsSensor(TeltonikaEntity, SensorEntity):
+    """The number of devices connected to one access point of the router.
+
+    The devices are listed in the ``clients`` attribute. They stay out of the
+    database, like the DHCP clients.
+    """
+
+    _attr_translation_key = "access_point_clients"
+    _attr_icon = "mdi:wifi"
+    _attr_state_class = SensorStateClass.MEASUREMENT
+    _unrecorded_attributes = frozenset({"clients"})
+
+    def __init__(self, coordinator: TeltonikaCoordinator, config_id: str) -> None:
+        super().__init__(coordinator, f"ap_clients_{config_id}")
+        self._config_id = config_id
+        point = self.access_point
+        self._attr_translation_placeholders = {
+            "name": point.label if point else config_id
+        }
+
+    @property
+    def access_point(self) -> AccessPoint | None:
+        """Return the current state of this access point."""
+        for point in self.coordinator.data.access_points:
+            if point.config_id == self._config_id:
+                return point
+        return None
+
+    @property
+    def available(self) -> bool:
+        """Return False if the access point was removed from the router."""
+        return super().available and self.access_point is not None
+
+    def _devices(self) -> list[AssociatedDevice] | None:
+        """Return the devices on this access point, None if the router did not say."""
+        data = self.coordinator.data
+        if not data.wireless_status:
+            return None
+        return [
+            device
+            for device in data.associated.values()
+            if device.config_id == self._config_id
+        ]
+
+    @property
+    def native_value(self) -> int | None:
+        """Return the number of connected devices."""
+        devices = self._devices()
+        return len(devices) if devices is not None else None
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any] | None:
+        """Return the connected devices, the newest signal first."""
+        devices = self._devices()
+        if devices is None:
+            return None
+        names = {client.mac: client for client in self.coordinator.data.clients}
+        return {
+            "clients": [
+                {
+                    "mac": device.mac,
+                    "hostname": client.hostname if (client := names.get(device.mac)) else None,
+                    "ip": client.ip if client else None,
+                    "signal": device.signal,
+                    "inactive_seconds": device.inactive,
+                }
+                for device in sorted(devices, key=lambda d: d.mac)
+            ]
+        }
 
 
 class TeltonikaFailoverSensor(TeltonikaEntity, SensorEntity):

@@ -130,6 +130,7 @@ differ. These are the entities the dashboard uses:
 | Reconnect Wi-Fi | `button.my_router_reconnect_wi_fi` |
 | Reboot router | `button.my_router_reboot_router` |
 | Access point (one per Wi-Fi band) | `switch.my_router_access_point_my_wifi_2_4_ghz` |
+| Wi-Fi clients (one per Wi-Fi band) | `sensor.my_router_wi_fi_clients_my_wifi_2_4_ghz` |
 | Operator | `sensor.my_modem_operator` |
 | Network type | `sensor.my_modem_network_type` |
 | Network registration | `sensor.my_modem_network_registration` |
@@ -253,7 +254,8 @@ list. Fix that entity and save again.
   of the Multi AP list) and press **Connect** to make the router try it now
   (a Multi AP entry moves to the top of the list), or **Remove**. The last
   Multi AP entry cannot be removed. Below it, the router's own Wi-Fi has a
-  switch per band.
+  switch per band and a **Devices on the Wi-Fi** pill with the number of
+  connected devices per band.
 - **GPS**: a map with the router's position plus speed, altitude, satellites
   and accuracy, on routers with GPS.
 

@@ -1684,6 +1684,28 @@ views:
                       text: >-
                         Switch the router's own 5 GHz Wi-Fi? Devices connected
                         through it are disconnected when it goes off.
+          - type: custom:bubble-card
+            card_type: button
+            button_type: name
+            name: Devices on the Wi-Fi
+            icon: mdi:devices
+            sub_button:
+              bottom: []
+              main:
+                - entity: sensor.my_router_wlan_clients_my_wifi_2_4_ghz
+                  icon: mdi:wifi
+                  name: 2.4 GHz
+                  show_icon: true
+                  show_name: true
+                  show_state: true
+                  state_background: false
+                - entity: sensor.my_router_wlan_clients_my_wifi_5_ghz
+                  icon: mdi:wifi
+                  name: 5 GHz
+                  show_icon: true
+                  show_name: true
+                  show_state: true
+                  state_background: false
       - type: grid
         cards:
           - type: heading

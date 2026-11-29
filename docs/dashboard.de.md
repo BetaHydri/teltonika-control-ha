@@ -141,6 +141,7 @@ abweichen. Diese Entitäten nutzt das Dashboard:
 | WLAN neu verbinden | `button.my_router_reconnect_wi_fi` |
 | Router neu starten | `button.my_router_reboot_router` |
 | Access Point (einer je WLAN-Band) | `switch.my_router_access_point_my_wifi_2_4_ghz` |
+| WLAN-Clients (einer je WLAN-Band) | `sensor.my_router_wi_fi_clients_my_wifi_2_4_ghz` |
 | Netzbetreiber | `sensor.my_modem_operator` |
 | Netzwerktyp | `sensor.my_modem_network_type` |
 | Netzregistrierung | `sensor.my_modem_network_registration` |
@@ -273,7 +274,8 @@ deiner Liste. Korrigiere diese Entität und speichere erneut.
   einen Eintrag der Multi-AP-Liste) und drücke **Verbinden**, damit der Router
   es jetzt versucht (ein Multi-AP-Eintrag rückt an den Anfang der Liste), oder
   **Entfernen**. Der letzte Multi-AP-Eintrag lässt sich nicht entfernen. Darunter
-  hat das Router-eigene WLAN einen Switch je Band.
+  hat das Router-eigene WLAN einen Switch je Band und eine Pill **Geräte im
+  WLAN** mit der Zahl der verbundenen Geräte je Band.
 - **GPS**: eine Karte mit der Position des Routers sowie Geschwindigkeit, Höhe,
   Satelliten und Genauigkeit, bei Routern mit GPS.
 

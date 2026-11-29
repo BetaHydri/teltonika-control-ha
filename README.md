@@ -87,7 +87,9 @@ respective owners and are used here only to say which routers are supported.
   while it is connected to the router's Wi-Fi, for a Home Assistant person.
   See [Presence](#presence-who-is-on-the-wi-fi).
 - **The router's own Wi-Fi**: a switch for each access point that shows the
-  real state, also when you change it in the router web interface.
+  real state, also when you change it in the router web interface, and a
+  **Wi-Fi clients** sensor that counts the devices connected to it and lists
+  them (MAC address, name, IP address, signal) in an attribute.
 - **VPN**: a **VPN reachable** sensor for any site-to-site tunnel, plus state,
   switch and a **Reconnect** button for every WireGuard instance and, untested
   on hardware, for Tailscale, OpenVPN, IPsec and SSTP. See
@@ -352,6 +354,7 @@ automatically.
 | VPN reachable | binary sensor | Only with a VPN check host, see [VPN check](#vpn-check) |
 | VPN latency | sensor | Connect time to the VPN check host in ms. Diagnostic, only with a VPN check host |
 | Access point *name* | switch | The router's own Wi-Fi, real state |
+| Wi-Fi clients *name* | sensor | Number of devices on this access point. The attribute `clients` lists them (`mac`, `hostname`, `ip`, `signal`, `inactive_seconds`) and stays out of the database. Unknown while the router lists no Wi-Fi status |
 | Uplink priority | select | Wi-Fi first or mobile first |
 | Reconnect Wi-Fi | button | Reconnects all saved networks |
 | Scan for Wi-Fi networks | button | Scans with all radios, see [Managing Wi-Fi networks](#managing-wi-fi-networks) |
