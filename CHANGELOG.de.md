@@ -11,6 +11,17 @@ und dieses Projekt hält sich an
 
 ## [Unreleased]
 
+### Hinzugefügt
+
+- **Dashboards mit deutschen Entitäts-IDs.** `dashboards/teltonika-control.de.yaml`,
+  `teltonika-firewall.de.yaml` und `teltonika-sms.de.yaml` haben denselben
+  Inhalt wie die englischen Dateien, mit den Endungen der Entitäts-IDs einer
+  Home-Assistant-Installation, die beim Anlegen der Entitäten auf Deutsch lief
+  (zum Beispiel `uplink_ip_adresse`). `tools/make_dashboards_de.py` erzeugt sie
+  aus den englischen Dateien und der deutschen Übersetzung, und ein Test
+  schlägt fehl, wenn sie veraltet sind. Die Kartenbeschriftungen bleiben
+  englisch.
+
 ## [0.23.3] - 2026-11-29
 
 ### Behoben

@@ -871,7 +871,8 @@ want numbers and texts in the history, exclude `text.*_sms_number` and
 [recorder](https://www.home-assistant.io/integrations/recorder/#exclude). A
 page of its own with the same fields is
 [dashboards/teltonika-sms.yaml](dashboards/teltonika-sms.yaml); paste it into
-the **Raw configuration editor** of a new dashboard and replace `my_router`. On
+the **Raw configuration editor** of a new dashboard and replace `my_router`
+(`teltonika-sms.de.yaml` has the German entity ID endings). On
 a router with two modems the dashboard cannot choose one: the button refuses
 and says which modems are online. Use the service with `modem` there.
 

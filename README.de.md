@@ -994,7 +994,8 @@ und `text.*_sms_text` im
 [Recorder](https://www.home-assistant.io/integrations/recorder/#exclude) aus.
 Eine eigene Seite mit denselben Feldern ist
 [dashboards/teltonika-sms.yaml](dashboards/teltonika-sms.yaml); füge sie in den
-**Raw-Konfigurationseditor** eines neuen Dashboards ein und ersetze `my_router`.
+**Raw-Konfigurationseditor** eines neuen Dashboards ein und ersetze `my_router`
+(`teltonika-sms.de.yaml` hat die deutschen Endungen der Entitäts-IDs).
 Bei einem Router mit zwei Modems kann das Dashboard keines auswählen: Die
 Schaltfläche lehnt ab und sagt, welche Modems online sind. Nutze dort den Dienst
 mit `modem`.

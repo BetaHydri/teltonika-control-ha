@@ -92,9 +92,20 @@ Use find and replace in a text editor on a copy of the file:
    once per kind on every router. The **Firewall** pill links to the
    [firewall dashboard](firewall-dashboard.md) and needs only the router prefix.
 
-If Home Assistant runs in another language than English, the ending of each
-entity ID is in that language too (for example `uplink_ip_adresse` in
-German). Compare each ID in the file with your list and fix the ones that
+If Home Assistant runs in German, use the German file
+[dashboards/teltonika-control.de.yaml](../dashboards/teltonika-control.de.yaml)
+instead of the English one. It has the same content with the German entity ID
+endings (for example `uplink_ip_adresse`), so only the placeholders of this
+step are left to replace. The firewall and SMS dashboards have `.de.yaml`
+files too. The German files are generated from the English ones by
+`tools/make_dashboards_de.py`, do not edit them by hand. The cards keep their
+English labels.
+
+If Home Assistant runs in another language than English or German, the ending
+of each entity ID is in that language too. Entity IDs are built from the
+translated entity name in the language Home Assistant used when the entity was
+created, and they do not change when you switch the language later. Compare
+each ID in the file with your list and fix the ones that
 differ. These are the entities the dashboard uses:
 
 | Name in the English interface | Placeholder ID in the file |

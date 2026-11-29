@@ -10,6 +10,16 @@ and this project adheres to
 
 ## [Unreleased]
 
+### Added
+
+- **Dashboards with German entity IDs.** `dashboards/teltonika-control.de.yaml`,
+  `teltonika-firewall.de.yaml` and `teltonika-sms.de.yaml` have the same
+  content as the English files, with the entity ID endings of a Home Assistant
+  that ran in German when the entities were created (for example
+  `uplink_ip_adresse`). `tools/make_dashboards_de.py` generates them from the
+  English files and the German translation, and a test fails when they are
+  out of date. The card labels stay English.
+
 ## [0.23.3] - 2026-11-29
 
 ### Fixed

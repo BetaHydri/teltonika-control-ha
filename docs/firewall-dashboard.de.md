@@ -72,10 +72,12 @@ Skripten und in Automatisierungen.
    Entitäten**: Für die Entität `sensor.rutc50_lan_open_port_forwards` ist das
    Präfix `rutc50_lan`. Das ist nur für die beiden Zähler nötig. Die
    Regelkarten finden deine Switches von selbst.
-5. Läuft Home Assistant nicht auf Englisch, steht auch die Endung der beiden
-   Entitäts-IDs der Zähler in dieser Sprache (zum Beispiel
-   `offene_portweiterleitungen` auf Deutsch). Nutze die IDs aus deiner
-   Entitätenliste.
+5. Läuft Home Assistant auf Deutsch, füge in Schritt 3 stattdessen
+   [dashboards/teltonika-firewall.de.yaml](../dashboards/teltonika-firewall.de.yaml)
+   ein, dann stimmen die deutschen Endungen schon. In einer anderen Sprache als
+   Englisch oder Deutsch steht auch die Endung der beiden Entitäts-IDs der
+   Zähler in dieser Sprache (zum Beispiel `offene_portweiterleitungen` auf
+   Deutsch). Nutze die IDs aus deiner Entitätenliste.
 6. Speichere. Zeigt eine Karte einen Fehler, fehlt eine Frontend-Karte oder sie
    ist noch nicht geladen.
 

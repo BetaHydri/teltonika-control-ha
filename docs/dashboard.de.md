@@ -103,8 +103,19 @@ Nutze Suchen und Ersetzen in einem Texteditor an einer Kopie der Datei:
    [Firewall-Dashboard](firewall-dashboard.de.md) und braucht nur das
    Router-Präfix.
 
-Läuft Home Assistant nicht auf Englisch, steht auch die Endung jeder
-Entitäts-ID in dieser Sprache (zum Beispiel `uplink_ip_adresse` auf Deutsch).
+Läuft Home Assistant auf Deutsch, nimm statt der englischen Datei die deutsche
+[dashboards/teltonika-control.de.yaml](../dashboards/teltonika-control.de.yaml):
+Sie hat denselben Inhalt mit den deutschen Endungen der Entitäts-IDs (zum
+Beispiel `uplink_ip_adresse`), sodass nur noch die Platzhalter dieses Schritts
+zu ersetzen sind. Auch das Firewall- und das SMS-Dashboard gibt es als
+`.de.yaml`. Die deutschen Dateien erzeugt `tools/make_dashboards_de.py` aus den
+englischen, bearbeite sie nicht von Hand. Die Karten behalten ihre englischen
+Beschriftungen.
+
+Läuft Home Assistant in einer anderen Sprache als Englisch oder Deutsch, steht
+auch die Endung jeder Entitäts-ID in dieser Sprache. Die IDs entstehen aus dem
+übersetzten Entitätsnamen, und zwar in der Sprache, die Home Assistant beim
+Anlegen der Entität nutzte. Ein späterer Sprachwechsel ändert sie nicht.
 Vergleiche jede ID in der Datei mit deiner Liste und korrigiere die, die
 abweichen. Diese Entitäten nutzt das Dashboard:
 

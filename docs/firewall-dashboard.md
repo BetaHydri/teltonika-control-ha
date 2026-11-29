@@ -57,7 +57,10 @@ switches work without them in any other card, in scripts and in automations.
    `sensor.rutc50_lan_open_port_forwards` the prefix is `rutc50_lan`. This is
    only needed for the two counters. The rule cards find your switches by
    themselves.
-5. If Home Assistant runs in another language than English, the ending of the
+5. If Home Assistant runs in German, paste
+   [dashboards/teltonika-firewall.de.yaml](../dashboards/teltonika-firewall.de.yaml)
+   in step 3 instead and the German endings are already right. In another
+   language than English or German, the ending of the
    two counter entity IDs is in that language too (for example
    `offene_portweiterleitungen` in German). Use the IDs from your entity list.
 6. Save. If a card shows an error, a frontend card is missing or not loaded yet.
