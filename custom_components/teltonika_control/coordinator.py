@@ -94,6 +94,7 @@ from .models import (
     WifiStation,
     build_scan_networks,
     clean_phone_number,
+    derive_firmware,
     derive_installed_firmware,
     is_modem_online,
     is_protected_interface,
@@ -398,14 +399,15 @@ class TeltonikaCoordinator(DataUpdateCoordinator[TeltonikaData]):
         if any(item.get("mode") == "multi_ap" for item in wireless_config):
             multi_ap = (await self._async_read_pages(["multi_ap"]))["multi_ap"] or []
 
-        updates = parts["firmware_updates"]
-        if updates:
-            self._firmware_updates_seen = updates
-        elif self._firmware_busy():
-            # The router may stop answering the update page while it downloads
-            # or installs; the status keeps what it knew instead of going blank.
-            updates = self._firmware_updates_seen
         installed = derive_installed_firmware(parts["firmware_device"]) or self.router.firmware
+        updates = parts["firmware_updates"]
+        if derive_firmware(installed, updates) is not None:
+            self._firmware_updates_seen = updates
+        else:
+            # While it downloads or installs, the router fails the update page or
+            # answers it without versions (an empty "device"). That must not wipe
+            # the status: the last usable answer stays.
+            updates = self._firmware_updates_seen
         data = TeltonikaData.build(
             interfaces=interfaces,
             interface_config=interface_config,
@@ -560,10 +562,6 @@ class TeltonikaCoordinator(DataUpdateCoordinator[TeltonikaData]):
             _LOGGER.warning("The router answers with the old firmware: the installation failed")
             self.installing_since = None
             self.install_failed = True
-
-    def _firmware_busy(self) -> bool:
-        """Return whether a firmware download or installation is being followed."""
-        return self.installing_since is not None or time.monotonic() < self._watch_download_until
 
     @property
     def firmware_state(self) -> str | None:

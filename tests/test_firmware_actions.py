@@ -257,6 +257,50 @@ async def test_status_keeps_going_when_the_update_page_fails_during_a_download(
     assert hass.states.get(entity_id(hass, "update", "firmware")).state != "unknown"
 
 
+@pytest.mark.parametrize("answer", [{"device": []}, {"device": {}}, {"device": None}, {"x": 1}])
+async def test_status_survives_an_update_page_without_versions_during_a_download(
+    hass: HomeAssistant,
+    aioclient_mock: Any,
+    entry: MockConfigEntry,
+    monkeypatch: pytest.MonkeyPatch,
+    answer: dict[str, Any],
+) -> None:
+    mock_router(aioclient_mock, firmware_progress={"percents": "0", "process": "idle"})
+    await setup_entry(hass, entry)
+    coordinator = entry.runtime_data
+    status = entity_id(hass, "sensor", "firmware_state")
+    update = entity_id(hass, "update", "firmware")
+
+    await coordinator.async_download_firmware()
+
+    async def versionless() -> dict[str, Any]:
+        return answer
+
+    progress = iter(
+        [
+            {"percents": "35", "process": "downloading"},
+            {"percents": "90", "process": "verifying"},
+            {"percents": "100", "process": "succeeded"},
+        ]
+    )
+
+    async def running() -> dict[str, Any]:
+        return next(progress)
+
+    monkeypatch.setattr(coordinator.client, "async_firmware_updates", versionless)
+    monkeypatch.setattr(coordinator.client, "async_firmware_progress", running)
+    # Past the settle time, so the progress page counts.
+    coordinator.download_requested_at = time.monotonic() - FIRMWARE_DOWNLOAD_SETTLE - 1
+    for expected in ("downloading", "downloading", "ready"):
+        coordinator._invalidate_config_pages()
+        await coordinator.async_refresh()
+        await hass.async_block_till_done()
+        state = hass.states.get(status)
+        assert state.state == expected
+        assert state.attributes["latest_version"] == "RUTC_R_00.07.27.1"
+        assert hass.states.get(update).attributes["installed_version"] == "RUTC_R_00.07.26.2"
+
+
 async def test_download_progress_alone_is_enough_for_the_status(
     hass: HomeAssistant,
     aioclient_mock: Any,
