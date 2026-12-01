@@ -11,6 +11,15 @@ und dieses Projekt hält sich an
 
 ## [Unreleased]
 
+### Geändert
+
+- **Das Beispiel-Dashboard zeigt die Geräte im WLAN in einem Pop-up.** Die Liste
+  unter der Pill **Geräte im WLAN** entfällt. Ein dritter kleiner Button mit
+  Notiz-Symbol an der Pill öffnet ein Pop-up mit einer Tabelle aller Geräte auf
+  beiden Bändern: Name, MAC-Adresse, IP-Adresse, Band und Signal. Die
+  [Dashboard-Anleitung](docs/dashboard.de.md#pop-up-devices-on-the-wi-fi) zeigt,
+  wie du es nachbaust.
+
 ## [0.24.1] - 2026-12-01
 
 ### Hinzugefügt

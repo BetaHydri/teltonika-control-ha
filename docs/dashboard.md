@@ -33,8 +33,8 @@ Prerequisites for this dashboard only. They are not needed for the
 integration and not for any other dashboard of yours:
 
 - **Bubble Card** (Frontend, HACS) draws the pills and the buttons. The
-  dashboard does not work without it. The SMS and firmware pop-ups need
-  version 3.2.0 or newer.
+  dashboard does not work without it. The SMS, firmware and Wi-Fi devices
+  pop-ups need version 3.2.0 or newer.
 - **Mushroom** (Frontend, HACS) draws the coloured badges at the top. It is
   optional: delete the `badges:` block from the file if you do not want to
   install it.
@@ -254,9 +254,9 @@ list. Fix that entity and save again.
   of the Multi AP list) and press **Connect** to make the router try it now
   (a Multi AP entry moves to the top of the list), or **Remove**. The last
   Multi AP entry cannot be removed. Below it, the router's own Wi-Fi has a
-  switch per band, a **Devices on the Wi-Fi** pill with the number of
-  connected devices per band and a list of the devices (name or MAC address,
-  IP address, signal).
+  switch per band and a **Devices on the Wi-Fi** pill with the number of
+  connected devices per band. Its note button opens a pop-up with the list of
+  the devices, see [Pop-up: Devices on the Wi-Fi](#pop-up-devices-on-the-wi-fi).
 - **GPS**: a map with the router's position plus speed, altitude, satellites
   and accuracy, on routers with GPS.
 
@@ -279,6 +279,71 @@ prefer a page of its own for the SMS fields, use
 [dashboards/teltonika-sms.yaml](../dashboards/teltonika-sms.yaml) and let the
 pill navigate to it as the firewall pill does.
 
+### Pop-up: Devices on the Wi-Fi
+
+The **Devices on the Wi-Fi** pill shows how many devices are connected per
+band. Its third small button, the **note** (`mdi:note-text`), opens a pop-up
+with one table of every device on both bands: name, MAC address, IP address,
+band and signal. The list stays out of the way until you ask for it instead of
+filling the page below the pill. It needs version 0.24.0 or newer of the
+integration and no helper entity: the table is a template in a markdown card.
+
+To build it:
+
+1. Look up the entity IDs of your **Wi-Fi clients** sensors, one per band
+   (Settings, Devices & services, Entities, search for "Wi-Fi clients").
+2. Add a third small button with the note icon to the pill. It opens the
+   pop-up by its hash:
+
+   ```yaml
+   - entity: sensor.my_router_wi_fi_clients_my_wifi_2_4_ghz
+     icon: mdi:note-text
+     show_icon: true
+     show_name: false
+     show_state: false
+     state_background: false
+     tap_action:
+       action: navigate
+       navigation_path: "#wifi-devices"
+   ```
+
+3. Add the pop-up next to the pill. The template builds one list from the
+   `clients` attribute of every sensor named in its first list; add one more
+   entry for every further access point:
+
+   ```yaml
+   - type: custom:bubble-card
+     card_type: pop-up
+     hash: "#wifi-devices"
+     show_header: false
+     cards:
+       - type: custom:bubble-card
+         card_type: separator
+         name: Devices on the Wi-Fi
+         icon: mdi:devices
+       - type: markdown
+         content: |-
+           {% set ns = namespace(rows=[]) %}
+           {% for entity, band in [('sensor.my_router_wi_fi_clients_my_wifi_2_4_ghz', '2.4 GHz'), ('sensor.my_router_wi_fi_clients_my_wifi_5_ghz', '5 GHz')] %}
+           {% for c in state_attr(entity, 'clients') or [] %}
+           {% set ns.rows = ns.rows + [(band, c)] %}
+           {% endfor %}
+           {% endfor %}
+           {% if ns.rows %}
+           | Name | MAC | IP | Band | Signal |
+           |---|---|---|---|---|
+           {% for band, c in ns.rows -%}
+           | {{ c.hostname or '-' }} | {{ c.mac }} | {{ c.ip or '-' }} | {{ band }} | {{ (c.signal | int ~ ' dBm') if c.signal is not none else '-' }} |
+           {% endfor %}
+           {% else %}
+           No devices on the Wi-Fi.
+           {% endif %}
+   ```
+
+The name and the IP address come from the router's DHCP leases. A device
+without a lease, for example with a fixed IP address, shows a dash for both.
+The signal is the value the router reports for the connection, in dBm.
+
 ### What the small buttons on the right mean
 
 The colour of a pill tells you its state, but not that you can tap it. Every
@@ -291,6 +356,7 @@ pill without one only shows a value:
 | Switch, on or off | A switch with two states, shown as it is now | Data roaming of SIM 1 and SIM 2 |
 | Filled or empty circle | A choice of two: the filled one is active | Wi-Fi first and Mobile first |
 | Text "On" or "Off" | The state of the router's own Wi-Fi per band | Router's own Wi-Fi (2.4 GHz and 5 GHz) |
+| Note (`mdi:note-text`) | Opens a pop-up with a list | Devices on the Wi-Fi |
 
 The small button does the same as the pill, including the confirmation. Pills
 for values (uplink, internet, signal, counters) have no control button; small

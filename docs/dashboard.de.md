@@ -38,8 +38,8 @@ Voraussetzungen nur für dieses Dashboard. Sie werden weder für die
 Integration noch für ein anderes deiner Dashboards gebraucht:
 
 - **Bubble Card** (Frontend, HACS) zeichnet die Pills und die Buttons. Das
-  Dashboard funktioniert ohne sie nicht. Die Pop-ups für SMS und Firmware
-  brauchen Version 3.2.0 oder neuer.
+  Dashboard funktioniert ohne sie nicht. Die Pop-ups für SMS, Firmware und
+  die WLAN-Geräte brauchen Version 3.2.0 oder neuer.
 - **Mushroom** (Frontend, HACS) zeichnet die farbigen Badges oben. Es ist
   optional: Lösche den Block `badges:` aus der Datei, wenn du es nicht
   installieren willst.
@@ -274,9 +274,10 @@ deiner Liste. Korrigiere diese Entität und speichere erneut.
   einen Eintrag der Multi-AP-Liste) und drücke **Verbinden**, damit der Router
   es jetzt versucht (ein Multi-AP-Eintrag rückt an den Anfang der Liste), oder
   **Entfernen**. Der letzte Multi-AP-Eintrag lässt sich nicht entfernen. Darunter
-  hat das Router-eigene WLAN einen Switch je Band, eine Pill **Geräte im
-  WLAN** mit der Zahl der verbundenen Geräte je Band und eine Liste der Geräte
-  (Name oder MAC-Adresse, IP-Adresse, Signal).
+  hat das Router-eigene WLAN einen Switch je Band und eine Pill **Geräte im
+  WLAN** mit der Zahl der verbundenen Geräte je Band. Ihr Notiz-Button öffnet
+  ein Pop-up mit der Liste der Geräte, siehe
+  [Pop-up: Geräte im WLAN](#pop-up-devices-on-the-wi-fi).
 - **GPS**: eine Karte mit der Position des Routers sowie Geschwindigkeit, Höhe,
   Satelliten und Genauigkeit, bei Routern mit GPS.
 
@@ -303,6 +304,74 @@ lieber eine eigene Seite willst, nutze
 [dashboards/teltonika-sms.yaml](../dashboards/teltonika-sms.yaml) und lass die
 Pill dorthin navigieren, so wie es die Firewall-Pill tut.
 
+<a id="pop-up-devices-on-the-wi-fi"></a>
+
+### Pop-up: Geräte im WLAN
+
+Die Pill **Geräte im WLAN** zeigt, wie viele Geräte je Band verbunden sind. Ihr
+dritter kleiner Button, die **Notiz** (`mdi:note-text`), öffnet ein Pop-up mit
+einer Tabelle aller Geräte auf beiden Bändern: Name, MAC-Adresse, IP-Adresse,
+Band und Signal. Die Liste bleibt aus dem Weg, bis du sie aufrufst, statt die
+Seite unter der Pill zu füllen. Es braucht Version 0.24.0 oder neuer der
+Integration und keine Helfer-Entität: Die Tabelle ist ein Template in einer
+Markdown-Karte.
+
+So baust du es nach:
+
+1. Suche die Entitäts-IDs deiner Sensoren **WLAN-Clients** heraus, einen je Band
+   (Einstellungen, Geräte & Dienste, Entitäten, nach "WLAN-Clients" suchen).
+2. Füge der Pill einen dritten kleinen Button mit dem Notiz-Symbol hinzu. Er
+   öffnet das Pop-up über seinen Hash:
+
+   ```yaml
+   - entity: sensor.my_router_wi_fi_clients_my_wifi_2_4_ghz
+     icon: mdi:note-text
+     show_icon: true
+     show_name: false
+     show_state: false
+     state_background: false
+     tap_action:
+       action: navigate
+       navigation_path: "#wifi-devices"
+   ```
+
+3. Füge das Pop-up neben der Pill ein. Das Template baut eine Liste aus dem
+   Attribut `clients` jedes Sensors, der in seiner ersten Liste steht; trage für
+   jeden weiteren Access Point einen Eintrag mehr ein:
+
+   ```yaml
+   - type: custom:bubble-card
+     card_type: pop-up
+     hash: "#wifi-devices"
+     show_header: false
+     cards:
+       - type: custom:bubble-card
+         card_type: separator
+         name: Devices on the Wi-Fi
+         icon: mdi:devices
+       - type: markdown
+         content: |-
+           {% set ns = namespace(rows=[]) %}
+           {% for entity, band in [('sensor.my_router_wi_fi_clients_my_wifi_2_4_ghz', '2.4 GHz'), ('sensor.my_router_wi_fi_clients_my_wifi_5_ghz', '5 GHz')] %}
+           {% for c in state_attr(entity, 'clients') or [] %}
+           {% set ns.rows = ns.rows + [(band, c)] %}
+           {% endfor %}
+           {% endfor %}
+           {% if ns.rows %}
+           | Name | MAC | IP | Band | Signal |
+           |---|---|---|---|---|
+           {% for band, c in ns.rows -%}
+           | {{ c.hostname or '-' }} | {{ c.mac }} | {{ c.ip or '-' }} | {{ band }} | {{ (c.signal | int ~ ' dBm') if c.signal is not none else '-' }} |
+           {% endfor %}
+           {% else %}
+           No devices on the Wi-Fi.
+           {% endif %}
+   ```
+
+Name und IP-Adresse stammen aus den DHCP-Leases des Routers. Ein Gerät ohne
+Lease, zum Beispiel mit fester IP-Adresse, zeigt für beides einen Strich. Das
+Signal ist der Wert, den der Router für die Verbindung meldet, in dBm.
+
 <a id="what-the-small-buttons-on-the-right-mean"></a>
 
 ### Was die kleinen Buttons rechts bedeuten
@@ -317,6 +386,7 @@ eine Pill ohne ihn zeigt nur einen Wert:
 | Switch, an oder aus | Ein Switch mit zwei Zuständen, so angezeigt, wie er gerade ist | Daten-Roaming von SIM 1 und SIM 2 |
 | Gefüllter oder leerer Kreis | Eine Wahl aus zwei: der gefüllte ist aktiv | WLAN zuerst und Mobilfunk zuerst |
 | Text „An“ oder „Aus“ | Der Zustand des Router-eigenen WLANs je Band | Router-eigenes WLAN (2,4 GHz und 5 GHz) |
+| Notiz (`mdi:note-text`) | Öffnet ein Pop-up mit einer Liste | Geräte im WLAN |
 
 Der kleine Button tut dasselbe wie die Pill, einschließlich der Bestätigung.
 Pills für Werte (Uplink, Internet, Signal, Zähler) haben keinen Steuerbutton;

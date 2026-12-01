@@ -10,6 +10,15 @@ and this project adheres to
 
 ## [Unreleased]
 
+### Changed
+
+- **The sample dashboard shows the devices on the Wi-Fi in a pop-up.** The list
+  below the **Devices on the Wi-Fi** pill is gone. A third small button with a
+  note icon on the pill opens a pop-up with one table of all devices on both
+  bands: name, MAC address, IP address, band and signal. The
+  [dashboard guide](docs/dashboard.md#pop-up-devices-on-the-wi-fi) shows how to
+  build it.
+
 ## [0.24.1] - 2026-12-01
 
 ### Added
