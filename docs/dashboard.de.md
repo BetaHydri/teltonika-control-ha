@@ -316,6 +316,12 @@ Seite unter der Pill zu füllen. Es braucht Version 0.24.0 oder neuer der
 Integration und keine Helfer-Entität: Die Tabelle ist ein Template in einer
 Markdown-Karte.
 
+![The Devices on the Wi-Fi pill with the note button on the right](images/wifi-devices-pill.png)
+
+![The Devices on the Wi-Fi pop-up](images/wifi-devices-popup.png)
+
+Die MAC-Adressen im Bild sind unkenntlich gemacht.
+
 So baust du es nach:
 
 1. Suche die Entitäts-IDs deiner Sensoren **WLAN-Clients** heraus, einen je Band

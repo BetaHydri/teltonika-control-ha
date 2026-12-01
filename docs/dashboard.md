@@ -288,6 +288,12 @@ band and signal. The list stays out of the way until you ask for it instead of
 filling the page below the pill. It needs version 0.24.0 or newer of the
 integration and no helper entity: the table is a template in a markdown card.
 
+![The Devices on the Wi-Fi pill with the note button on the right](images/wifi-devices-pill.png)
+
+![The Devices on the Wi-Fi pop-up](images/wifi-devices-popup.png)
+
+The MAC addresses in the picture are hidden.
+
 To build it:
 
 1. Look up the entity IDs of your **Wi-Fi clients** sensors, one per band
