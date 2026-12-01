@@ -11,6 +11,8 @@ und dieses Projekt hält sich an
 
 ## [Unreleased]
 
+## [0.24.1] - 2026-12-01
+
 ### Hinzugefügt
 
 - **Das Beispiel-Dashboard listet die Geräte im WLAN auf.** Unter der Pill
@@ -18,6 +20,16 @@ und dieses Projekt hält sich an
   MAC-Adresse), IP-Adresse und Signal, gelesen aus dem Attribut `clients` der
   Sensoren WLAN-Clients. Für jeden weiteren Access Point trägst du eine
   Entität mehr in die Liste der Karte ein.
+
+### Behoben
+
+- **Der Firmware-Status fällt nicht mehr auf unbekannt, solange der Router die
+  Firmware herunterlädt.** Während des Downloads beantwortet der Router die
+  Update-Seite ohne Versionen. Diese Antwort ersetzte die bekannte Firmware,
+  sodass die Update-Entität und der Sensor **Firmware-Status** mehrere Minuten
+  unbekannt waren und **Firmware installieren** nach dem fertigen Download
+  nicht verfügbar wurde. Eine Antwort ohne Versionen behält jetzt die zuletzt
+  bekannten Firmware-Informationen.
 
 ## [0.24.0] - 2026-11-29
 

@@ -10,6 +10,8 @@ and this project adheres to
 
 ## [Unreleased]
 
+## [0.24.1] - 2026-12-01
+
 ### Added
 
 - **The sample dashboard lists the devices on the Wi-Fi.** Below the **Devices
@@ -17,6 +19,16 @@ and this project adheres to
   address), IP address and signal, read from the `clients` attribute of the
   Wi-Fi clients sensors. Add one more entity to the list in the card for every
   further access point.
+
+### Fixed
+
+- **The firmware status no longer drops to unknown while the router downloads
+  the firmware.** During the download the router answers the update page
+  without versions. That answer replaced the known firmware, so the update
+  entity and the **Firmware status** sensor turned unknown for several minutes
+  and **Install firmware** did not become available when the download was
+  done. An answer without versions now keeps the last known firmware
+  information.
 
 ## [0.24.0] - 2026-11-29
 
