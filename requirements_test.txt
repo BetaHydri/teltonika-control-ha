@@ -1,2 +1,5 @@
 pytest-homeassistant-custom-component
+# Home Assistant 2026.10.4 pins this version. A newer one dropped a function
+# that the test plugin patches, which fails every test with an error.
+habluetooth==7.1.2; python_version >= "3.14"
 ruff
