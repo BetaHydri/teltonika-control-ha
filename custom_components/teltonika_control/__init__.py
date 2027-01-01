@@ -60,7 +60,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: TeltonikaConfigEntry) ->
 
     dr.async_get(hass).async_get_or_create(
         config_entry_id=entry.entry_id,
-        **coordinator.router_device_info,
+        **coordinator.router_device_fields,
     )
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)

@@ -273,26 +273,33 @@ class TeltonikaCoordinator(DataUpdateCoordinator[TeltonikaData]):
         self.install_failed = False
 
     @property
-    def router_device_info(self) -> DeviceInfo:
-        """Return the device registry entry of the router.
+    def router_device_fields(self) -> dict[str, Any]:
+        """Return the device registry fields of the router.
 
         The MAC addresses link the router to the same device in other
         integrations and let Home Assistant match a discovered router to it.
+        A plain dict, because a ``DeviceInfo`` cannot be unpacked on Home
+        Assistant 2026.12 and later and has no ``as_dict`` before that.
         """
-        return DeviceInfo(
-            identifiers={(DOMAIN, self.router.unique_id)},
-            connections={
+        return {
+            "identifiers": {(DOMAIN, self.router.unique_id)},
+            "connections": {
                 (CONNECTION_NETWORK_MAC, format_mac(mac))
                 for mac in (self.router.mac, self.router.mac_eth)
                 if mac
             },
-            name=self.router.name,
-            manufacturer="Teltonika",
-            model=self.router.model,
-            serial_number=self.router.serial,
-            sw_version=self.router.firmware,
-            configuration_url=f"https://{self.router.host}",
-        )
+            "name": self.router.name,
+            "manufacturer": "Teltonika",
+            "model": self.router.model,
+            "serial_number": self.router.serial,
+            "sw_version": self.router.firmware,
+            "configuration_url": f"https://{self.router.host}",
+        }
+
+    @property
+    def router_device_info(self) -> DeviceInfo:
+        """Return the device info of the router for its entities."""
+        return DeviceInfo(**self.router_device_fields)
 
     async def _async_setup(self) -> None:
         """Load the last known GPS position."""

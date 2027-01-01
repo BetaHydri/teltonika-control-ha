@@ -11,6 +11,15 @@ und dieses Projekt hält sich an
 
 ## [Unreleased]
 
+## [0.24.3] - 2027-01-01
+
+### Behoben
+
+- **Keine Deprecation-Warnung mehr zu den Geräteinformationen unter Home
+  Assistant 2026.12.** Die Integration entpackte die Geräteinformationen des
+  Routers wie ein Dictionary, was Home Assistant ab 2027.12 nicht mehr
+  unterstützt.
+
 ## [0.24.2] - 2027-01-01
 
 ### Behoben

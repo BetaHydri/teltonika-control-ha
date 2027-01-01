@@ -46,6 +46,19 @@ def requests(aioclient_mock: Any, method: str, suffix: str) -> list[Any]:
     ]
 
 
+async def test_setup_uses_no_deprecated_device_info_access(
+    hass: HomeAssistant,
+    aioclient_mock: Any,
+    entry: MockConfigEntry,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """From Home Assistant 2026.12 on, a DeviceInfo must not be used as a dict."""
+    mock_router(aioclient_mock)
+    await setup_entry(hass, entry)
+
+    assert "device infos are dataclasses" not in caplog.text
+
+
 async def test_entities_reflect_the_router(
     hass: HomeAssistant, aioclient_mock: Any, entry: MockConfigEntry
 ) -> None:
