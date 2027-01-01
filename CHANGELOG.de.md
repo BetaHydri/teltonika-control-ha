@@ -11,6 +11,21 @@ und dieses Projekt hält sich an
 
 ## [Unreleased]
 
+## [0.24.2] - 2027-01-01
+
+### Behoben
+
+- **Ein Router-Benutzer ohne Leserecht für eine Seite führt nicht mehr zu einem
+  Anmeldefehler.** Der Router weist eine solche Seite mit HTTP 403 und
+  Fehlercode 120 („Unauthorized“) ab. Die Integration hielt den Code für eine
+  abgelehnte Session, meldete sich neu an und verlangte dann neue Zugangsdaten,
+  obwohl sie richtig waren. Die Seite gilt jetzt als nicht vorhanden, und nur
+  ihre Entitäten entfallen, wie im README beschrieben. Ein Schalter oder Button,
+  den der Benutzer nicht nutzen darf, zeigt die Fehlermeldung des Routers statt
+  eines Anmeldefehlers. Fehlt das Leserecht für die Geräteinformationen, sagt
+  der Einrichtungsdialog das jetzt.
+  ([#3](https://github.com/BetaHydri/teltonika-control-ha/issues/3))
+
 ### Geändert
 
 - **Das Beispiel-Dashboard zeigt die Geräte im WLAN in einem Pop-up.** Die Liste

@@ -10,6 +10,20 @@ and this project adheres to
 
 ## [Unreleased]
 
+## [0.24.2] - 2027-01-01
+
+### Fixed
+
+- **A router user without the right to read a page no longer fails with an
+  authentication error.** The router refuses such a page with HTTP 403 and
+  error code 120 ("Unauthorized"). The integration took the code for a rejected
+  session, logged in again and then asked for new credentials, although they
+  were correct. The page is now treated as missing and only its entities are
+  left out, as the README describes. A switch or button that the user may not
+  use shows the router's error message instead of   a login failure. If the right to read the device information is missing, the
+  setup dialog now says so.
+  ([#3](https://github.com/BetaHydri/teltonika-control-ha/issues/3))
+
 ### Changed
 
 - **The sample dashboard shows the devices on the Wi-Fi in a pop-up.** The list

@@ -243,7 +243,9 @@ class TeltonikaClient:
 
         message, code = _first_error(body)
         self._log_answer(method, path, json, status, started, body, message, code)
-        if status == 401 or code == ERROR_CODE_UNAUTHORIZED:
+        # RutOS also sends code 120 with HTTP 403 when the user's group may not
+        # read or change a page. The session is fine then.
+        if status == 401 or (code == ERROR_CODE_UNAUTHORIZED and status != 403):
             # A parallel request may already have logged in again.
             if self._token == token:
                 self._token = None
@@ -320,6 +322,14 @@ class TeltonikaClient:
 
     async def async_interfaces_status(self) -> list[dict[str, Any]]:
         """Return all network interfaces with routes and metrics."""
+        try:
+            return await self._async_list("/interfaces/status")
+        except TeltonikaApiError as err:
+            if err.status != 403:
+                raise
+        # Every user of the integration needs this page, so a 403 here may also
+        # mean that the router dropped the session: try once with a new one.
+        await self.async_logout()
         return await self._async_list("/interfaces/status")
 
     async def async_interfaces_config(self) -> list[dict[str, Any]]:

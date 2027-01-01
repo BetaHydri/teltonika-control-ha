@@ -44,6 +44,7 @@
     "error": {
       "cannot_connect": "Failed to connect",
       "invalid_auth": "Invalid authentication",
+      "no_permission": "The user may not read the device information. Give its group read access to System, Device, Info.",
       "unknown": "Unexpected error"
     },
     "abort": {

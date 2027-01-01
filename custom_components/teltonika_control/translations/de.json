@@ -44,6 +44,7 @@
     "error": {
       "cannot_connect": "Verbindung fehlgeschlagen",
       "invalid_auth": "Ungültige Anmeldedaten",
+      "no_permission": "Der Benutzer darf die Geräteinformationen nicht lesen. Gib seiner Gruppe Lesezugriff auf System, Device, Info.",
       "unknown": "Unerwarteter Fehler"
     },
     "abort": {

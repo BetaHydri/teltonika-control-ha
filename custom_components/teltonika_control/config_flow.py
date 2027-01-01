@@ -33,6 +33,7 @@ from homeassistant.helpers.selector import (
 from homeassistant.helpers.service_info.dhcp import DhcpServiceInfo
 
 from .api import (
+    TeltonikaApiError,
     TeltonikaAuthError,
     TeltonikaClient,
     TeltonikaConnectionError,
@@ -234,7 +235,9 @@ class TeltonikaConfigFlow(ConfigFlow, domain=DOMAIN):
             return None, {"base": "invalid_auth"}
         except TeltonikaConnectionError:
             return None, {"base": "cannot_connect"}
-        except TeltonikaError:
+        except TeltonikaError as err:
+            if isinstance(err, TeltonikaApiError) and err.status == 403:
+                return None, {"base": "no_permission"}
             _LOGGER.exception("Unexpected router answer")
             return None, {"base": "unknown"}
 

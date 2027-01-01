@@ -66,11 +66,11 @@ def no_delays(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def forbidden(aioclient_mock: Any, path: str) -> None:
-    """The router user may not read this page."""
+    """The router user may not read this page (RutOS answers with code 120)."""
     aioclient_mock.get(
         f"{BASE}{path}",
         status=403,
-        json={"success": False, "errors": [{"code": 403, "error": "Forbidden"}]},
+        json={"success": False, "errors": [{"code": 120, "error": "Unauthorized"}]},
     )
 
 

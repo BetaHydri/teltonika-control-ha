@@ -29,8 +29,14 @@ from custom_components.teltonika_control.const import (
     DOMAIN,
 )
 
-from .conftest import ENTRY_DATA, mock_login_failure, mock_router, mock_unreachable
-from .payloads import HOST, SERIAL
+from .conftest import (
+    ENTRY_DATA,
+    forbidden,
+    mock_login_failure,
+    mock_router,
+    mock_unreachable,
+)
+from .payloads import BASE, HOST, SERIAL
 
 
 async def start_user_flow(hass: HomeAssistant) -> dict[str, Any]:
@@ -64,6 +70,23 @@ async def test_user_flow_invalid_auth(hass: HomeAssistant, aioclient_mock: Any) 
     )
     assert result["type"] is FlowResultType.FORM
     assert result["errors"] == {"base": "invalid_auth"}
+
+
+async def test_user_flow_without_the_right_to_read_the_device(
+    hass: HomeAssistant, aioclient_mock: Any
+) -> None:
+    aioclient_mock.post(
+        f"{BASE}/login", json={"success": True, "data": {"token": "tok", "expires": 299}}
+    )
+    aioclient_mock.post(f"{BASE}/logout", json={"success": True})
+    forbidden(aioclient_mock, "/system/device/status")
+
+    result = await hass.config_entries.flow.async_configure(
+        (await start_user_flow(hass))["flow_id"], ENTRY_DATA
+    )
+
+    assert result["type"] is FlowResultType.FORM
+    assert result["errors"] == {"base": "no_permission"}
 
 
 async def test_user_flow_cannot_connect_then_recovers(

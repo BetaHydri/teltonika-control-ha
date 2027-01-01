@@ -18,6 +18,7 @@ from custom_components.teltonika_control.api import (
     parse_host,
 )
 
+from .conftest import forbidden
 from .payloads import BASE, HOST
 
 LOGIN_OK = {"success": True, "data": {"token": "tok", "expires": 299}}
@@ -80,6 +81,35 @@ async def test_rejected_token_triggers_one_relogin_then_auth_error(
     # Initial login plus exactly one retry after the token was rejected.
     assert len(calls(aioclient_mock, "POST", "/login")) == 2
     assert len(calls(aioclient_mock, "GET", "/modems/status")) == 2
+
+
+async def test_forbidden_page_is_no_token_rejection(
+    hass: HomeAssistant, aioclient_mock: Any
+) -> None:
+    aioclient_mock.post(f"{BASE}/login", json=LOGIN_OK)
+    forbidden(aioclient_mock, "/modems/status")
+
+    with pytest.raises(TeltonikaApiError, match="Unauthorized") as err:
+        await make_client(hass).async_modems_status()
+
+    assert err.value.status == 403
+    assert len(calls(aioclient_mock, "POST", "/login")) == 1
+    assert len(calls(aioclient_mock, "GET", "/modems/status")) == 1
+
+
+async def test_forbidden_interfaces_page_gets_one_new_session(
+    hass: HomeAssistant, aioclient_mock: Any
+) -> None:
+    aioclient_mock.post(f"{BASE}/login", json=LOGIN_OK)
+    aioclient_mock.post(f"{BASE}/logout", json={"success": True})
+    forbidden(aioclient_mock, "/interfaces/status")
+
+    with pytest.raises(TeltonikaApiError):
+        await make_client(hass).async_interfaces_status()
+
+    assert len(calls(aioclient_mock, "POST", "/login")) == 2
+    assert len(calls(aioclient_mock, "POST", "/logout")) == 1
+    assert len(calls(aioclient_mock, "GET", "/interfaces/status")) == 2
 
 
 async def test_relogin_closes_the_old_session(
