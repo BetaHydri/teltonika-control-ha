@@ -482,7 +482,7 @@ fehlschlägt, steht unter
 |---|---|
 | „Verbindung fehlgeschlagen“ beim Hinzufügen des Routers | Home Assistant kann den Router nicht erreichen. Prüfe die Adresse, führe den Test aus Schritt 4 aus und prüfe Schritt 3. Wenn der Router nur HTTP anbietet, setze `http://` vor den Host. |
 | „Ungültige Anmeldedaten“ | Falscher Benutzername oder falsches Passwort, oder der Benutzer darf die API nicht nutzen. Prüfe den Benutzer in Schritt 2. Nach vielen falschen Versuchen kann der Router die Adresse eine Weile sperren; prüfe **System**, **Administration**, **Access Control**, **Security**. |
-| „Der Benutzer darf die Geräteinformationen nicht lesen“ beim Hinzufügen des Routers | Das Passwort stimmt, aber der Gruppe des Benutzers fehlt **System**, **Device**, **Info**. Gib ihr Lesezugriff (Schritt 2). |
+| „Der Benutzer darf die Geräteinformationen nicht lesen“ beim Hinzufügen des Routers | Das Passwort stimmt, aber der Gruppe des Benutzers fehlt **Status**, **System**. Gib ihr Lesezugriff (Schritt 2). |
 | Home Assistant fordert dich auf, dich erneut anzumelden | Das gespeicherte Passwort wurde abgelehnt, zum Beispiel nachdem du es im Router geändert hast. Gib das neue Passwort im Dialog ein. |
 | Router-Adresse hat sich geändert | Nutze **Neu konfigurieren** an der Integration, um die neue Adresse einzugeben. |
 | Manche Entitäten fehlen | Modem-Entitäten brauchen ein Modem mit SIM. Die Prioritätsauswahl braucht ein gespeichertes WLAN-Client-Netz. WLAN-Sensoren brauchen WLAN-Hardware. |

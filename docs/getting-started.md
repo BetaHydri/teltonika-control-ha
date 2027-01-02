@@ -409,7 +409,7 @@ automatically when the [VPN check](#step-12-optional-vpn-check) fails, is in
 |---|---|
 | "Failed to connect" when adding the router | Home Assistant cannot reach the router. Check the address, run the test in step 4 and check step 3. If the router only offers HTTP, put `http://` before the host. |
 | "Invalid authentication" | Wrong user name or password, or the user is not allowed to use the API. Check the user in step 2. After many wrong tries the router can block the address for a while; check **System**, **Administration**, **Access Control**, **Security**. |
-| "The user may not read the device information" when adding the router | The password is right, but the group of the user lacks **System**, **Device**, **Info**. Give it read access (step 2). |
+| "The user may not read the device information" when adding the router | The password is right, but the group of the user lacks **Status**, **System**. Give it read access (step 2). |
 | Home Assistant asks you to sign in again | The stored password was rejected, for example after you changed it on the router. Enter the new password in the dialog. |
 | Router address changed | Use **Reconfigure** on the integration to enter the new address. |
 | Some entities are missing | Modem entities need a modem with a SIM. The priority select needs a saved Wi-Fi client network. Wi-Fi sensors need Wi-Fi hardware. |

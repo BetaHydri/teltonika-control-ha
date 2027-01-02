@@ -275,16 +275,16 @@ API-Operationen gehören:
 
 | Verwendet für | Seite der Weboberfläche | Braucht |
 |---|---|---|
-| Einrichtung, Modell und Firmware | System, Device, Info | Lesen |
-| Uplink- und Prioritätsstatus | Network, Interfaces | Lesen |
-| Uplink-Priorität, Hotspot-Anmeldemodus | Network, Interfaces | Schreiben |
+| Einrichtung, Modell und Firmware | Status, System (in der API-Beschreibung System, Device, Info) | Lesen |
+| Uplink- und Prioritätsstatus | Network, WAN und Network, LAN (in der API-Beschreibung Network, Interfaces) | Lesen |
+| Uplink-Priorität, Hotspot-Anmeldemodus | Network, WAN | Schreiben |
 | WLAN-Client- und Access-Point-Status | Network, Wireless, SSIDs | Lesen |
 | Access-Point-Schalter, WLAN neu verbinden, Netzwerke suchen, speichern und entfernen | Network, Wireless, SSIDs | Schreiben |
 | Modem-Sensoren | Network, Mobile | Lesen |
-| GPS-Position | Services, GPS | Lesen |
+| GPS-Position | Services, GNSS (GPS) | Lesen |
 | Betriebszeit, CPU-Last, Speicher, Routeruhr | Status, Overview (system usage) | Lesen |
 | DHCP-Clients | Status, Network, LAN (DHCP leases) | Lesen |
-| WireGuard-Interface-Status und -Zähler | Network, Interfaces | Lesen |
+| WireGuard-Interface-Status und -Zähler | Network, WAN und Network, LAN | Lesen |
 | WireGuard-Schalter und Neuverbinden | Services, VPN, WireGuard | Lesen und Schreiben |
 | Tailscale-, OpenVPN-, IPsec-, SSTP-Status, -Schalter und Neuverbinden | Services, VPN, die Seite dieses Typs | Lesen und Schreiben |
 | Mobilfunkverbindung neu starten, SIM-Slot | Network, Mobile, Modems | Schreiben |
@@ -294,17 +294,24 @@ API-Operationen gehören:
 | Heute und diesen Monat verbrauchte Daten | Status, Network, Mobile Traffic | Lesen |
 | Portweiterleitungs-Schalter | Network, Firewall, Port forwards | Lesen und Schreiben |
 | Verkehrsregel-Schalter | Network, Firewall, Traffic rules | Lesen und Schreiben |
-| SMS-Nachrichten (Anzahl und Ereignis bei neuer Nachricht) | Services, Mobile Utilities, SMS Utilities | Lesen |
-| SMS senden | Services, Mobile Utilities, SMS Utilities | Schreiben |
+| SMS-Nachrichten (Anzahl und Ereignis bei neuer Nachricht) | Services, Mobile Utilities, Messages | Lesen |
+| SMS senden | Services, Mobile Utilities, Messages | Schreiben |
 | Informationen zum Firmware-Update | System, Firmware | Lesen |
 | Firmware herunterladen und installieren | System, Firmware | Schreiben |
 | Router neu starten | System, Administration, General | Schreiben |
 
 Die API-Beschreibung von Teltonika nennt nicht für jede Operation den genauen
 Berechtigungseintrag. Die Tabelle ordnet Operationen den Seiten der
-Weboberfläche zu, wie es die API-Beschreibung tut. Wird eine Aktion abgelehnt,
-zeigt Home Assistant die Fehlermeldung des Routers; gib der Gruppe Lese- oder
-Schreibrechte auf dieser Seite und versuche es erneut.
+Weboberfläche zu, wie es die API-Beschreibung tut, und verwendet bei
+Abweichungen die Namen, die ein RUTC50 mit RutOS 7.27.1 anzeigt. Ein Nutzer
+dieses Routers hat bestätigt, welche dieser Seiten mit einer eingeschränkten
+Gruppe lesbar sind
+([Issue #3](https://github.com/BetaHydri/teltonika-control-ha/issues/3)); die
+Schreibrechte und die SMS-Zeilen sind so nicht geprüft. Die Seite SMS Utilities
+reicht nicht, um Nachrichten zu lesen. Die Namen können je nach Modell und
+Firmware abweichen. Wird eine Aktion abgelehnt, zeigt Home Assistant die
+Fehlermeldung des Routers; gib der Gruppe Lese- oder Schreibrechte auf dieser
+Seite und versuche es erneut.
 
 Optionale Nur-Lese-Zusätze: Darf der Benutzer eine Seite nicht lesen
 (Systemauslastung, DHCP-Leases, die WireGuard-Konfiguration, Failover,

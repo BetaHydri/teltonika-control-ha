@@ -11,6 +11,15 @@ und dieses Projekt hält sich an
 
 ## [Unreleased]
 
+### Behoben
+
+- **Die Rechtetabelle nennt die richtigen Seiten.** Zum Lesen von SMS braucht es
+  **Services, Mobile Utilities, Messages**, nicht **SMS Utilities**. Die
+  Seitennamen folgen jetzt dem, was ein RUTC50 mit RutOS 7.27.1 anzeigt, auch in
+  der Fehlermeldung der Einrichtung zum fehlenden Leserecht für die
+  Geräteinformationen.
+  ([#3](https://github.com/BetaHydri/teltonika-control-ha/issues/3))
+
 ## [0.24.3] - 2027-01-01
 
 ### Behoben

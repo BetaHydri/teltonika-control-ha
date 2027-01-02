@@ -10,6 +10,14 @@ and this project adheres to
 
 ## [Unreleased]
 
+### Fixed
+
+- **The permission table names the right pages.** Reading SMS messages needs
+  **Services, Mobile Utilities, Messages**, not **SMS Utilities**. Page names
+  were adjusted to what a RUTC50 on RutOS 7.27.1 shows, also in the setup
+  error about the missing right to read the device information.
+  ([#3](https://github.com/BetaHydri/teltonika-control-ha/issues/3))
+
 ## [0.24.3] - 2027-01-01
 
 ### Fixed

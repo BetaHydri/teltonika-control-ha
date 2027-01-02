@@ -233,16 +233,16 @@ to:
 
 | Used for | Web interface page | Needs |
 |---|---|---|
-| Setup, model and firmware | System, Device, Info | Read |
-| Uplink and priority state | Network, Interfaces | Read |
-| Uplink priority, hotspot login mode | Network, Interfaces | Write |
+| Setup, model and firmware | Status, System (the API description says System, Device, Info) | Read |
+| Uplink and priority state | Network, WAN and Network, LAN (Network, Interfaces in the API description) | Read |
+| Uplink priority, hotspot login mode | Network, WAN | Write |
 | Wi-Fi client and access point state | Network, Wireless, SSIDs | Read |
 | Access point switches, reconnect Wi-Fi, scan, save and remove networks | Network, Wireless, SSIDs | Write |
 | Modem sensors | Network, Mobile | Read |
-| GPS position | Services, GPS | Read |
+| GPS position | Services, GNSS (GPS) | Read |
 | Uptime, CPU load, memory, router clock | Status, Overview (system usage) | Read |
 | DHCP clients | Status, Network, LAN (DHCP leases) | Read |
-| WireGuard interface state and counters | Network, Interfaces | Read |
+| WireGuard interface state and counters | Network, WAN and Network, LAN | Read |
 | WireGuard switch and reconnect | Services, VPN, WireGuard | Read and write |
 | Tailscale, OpenVPN, IPsec, SSTP state, switch and reconnect | Services, VPN, the page of that type | Read and write |
 | Restart mobile connection, SIM slot | Network, Mobile, Modems | Write |
@@ -252,15 +252,21 @@ to:
 | Data used today and this month | Status, Network, Mobile Traffic | Read |
 | Port forward switches | Network, Firewall, Port forwards | Read and write |
 | Traffic rule switches | Network, Firewall, Traffic rules | Read and write |
-| SMS messages (count and new-message event) | Services, Mobile Utilities, SMS Utilities | Read |
-| Send SMS | Services, Mobile Utilities, SMS Utilities | Write |
+| SMS messages (count and new-message event) | Services, Mobile Utilities, Messages | Read |
+| Send SMS | Services, Mobile Utilities, Messages | Write |
 | Firmware update information | System, Firmware | Read |
 | Firmware download and install | System, Firmware | Write |
 | Reboot router | System, Administration, General | Write |
 
 Teltonika's API description does not list the exact permission entry for each
 operation. The table maps operations to web interface pages as the API
-description does. If an action is refused, Home Assistant shows the router's
+description does, with the names a RUTC50 on RutOS 7.27.1 shows where they
+differ. A user of that router has confirmed which of these pages can be read
+with a restricted group
+([issue #3](https://github.com/BetaHydri/teltonika-control-ha/issues/3)); the
+write rights and the SMS rows have not been checked that way. The SMS Utilities
+page is not enough to read messages. Names can differ between models and
+firmware versions. If an action is refused, Home Assistant shows the router's
 error message; grant read or write on that page to the group and try again.
 
 Read-only extras are optional. If the user may not read a page (system usage,
