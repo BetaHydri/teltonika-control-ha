@@ -10,6 +10,8 @@ and this project adheres to
 
 ## [Unreleased]
 
+## [0.24.4] - 2027-01-02
+
 ### Fixed
 
 - **The permission table names the right pages.** Reading SMS messages needs

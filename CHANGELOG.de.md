@@ -11,6 +11,8 @@ und dieses Projekt hält sich an
 
 ## [Unreleased]
 
+## [0.24.4] - 2027-01-02
+
 ### Behoben
 
 - **Die Rechtetabelle nennt die richtigen Seiten.** Zum Lesen von SMS braucht es
